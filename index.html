@@ -1,0 +1,1059 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>body{margin:0}[hidden]{display:none!important}</style>
+<title>Capture the Cube</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* Layout: one screen, a single centered column. HUD and goal on top, the cube in the middle, turn controls below.
+   Deliberately dark: a night-shift monitor. One look, no light theme. */
+:root {
+  --void: #070a17;
+  --deep: #10163a;
+  --glass: #6ff6ff;
+  --unseen: #a98bff;
+  --rot: #ff5a36;
+  --core: #ffd36b;
+  --root: #ff3d7f;
+  --ink: #e8ecff;
+  --dim: #8d95bd;
+  --soft: #c9cfee;
+  --line: rgba(111, 246, 255, .22);
+  --font-hud: "Chakra Petch", "Rajdhani", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --S: min(64vw, 40vh, 340px);
+  --n: 3;
+  color-scheme: dark;
+}
+html, body { height: 100%; }
+body {
+  background: radial-gradient(ellipse 90% 70% at 50% 45%, #141c46 0%, var(--void) 65%) fixed, var(--void);
+  color: var(--ink); font-family: var(--font-body); overflow: hidden; -webkit-tap-highlight-color: transparent;
+}
+.app {
+  height: 100%; max-width: 560px; margin: 0 auto; box-sizing: border-box;
+  display: grid; grid-template-rows: auto auto auto 1fr auto auto; gap: 9px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 12px 12px;
+}
+header { display: flex; align-items: center; justify-content: space-between; gap: 6px 12px; flex-wrap: wrap; }
+.hdr-r { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.pz { width: 34px; height: 34px; border-radius: 9px; border: 1px solid var(--line); background: rgba(16,22,58,.85); display: grid; place-items: center; cursor: pointer; padding: 0; flex: none; }
+.pz svg { width: 16px; height: 16px; fill: var(--glass); }
+.pz:focus-visible, .ctl:focus-visible, .go:focus-visible, .ghost:focus-visible, .chap:focus-visible { outline: 2px solid var(--glass); outline-offset: 2px; }
+h1 { white-space: nowrap; font-family: var(--font-hud); font-weight: 700; font-size: 1.15rem; letter-spacing: .08em; text-transform: uppercase; margin: 0; }
+h1 span { color: var(--glass); }
+.lvl { font-family: var(--font-hud); font-size: .8rem; color: var(--dim); letter-spacing: .06em; text-transform: uppercase; text-align: right; line-height: 1.2; }
+.lvl b { color: var(--ink); font-weight: 600; }
+
+.hud { display: grid; grid-template-columns: 1fr auto; gap: 6px 14px; align-items: center; }
+.meter-label { font-family: var(--font-hud); font-size: .76rem; letter-spacing: .08em; text-transform: uppercase; color: var(--dim); display: flex; justify-content: space-between; gap: 8px; }
+.meter-label b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+.meter { grid-column: 1; height: 10px; border-radius: 5px; background: rgba(255,255,255,.06); border: 1px solid var(--line); overflow: hidden; position: relative; }
+.meter i { position: absolute; inset: 0 auto 0 0; width: 0%; background: linear-gradient(90deg, #ff9a5c, var(--rot)); box-shadow: 0 0 12px var(--rot); transition: width .25s; }
+.meter.danger i { animation: warn .6s ease-in-out infinite alternate; }
+@keyframes warn { to { filter: brightness(1.5); } }
+.clock { grid-row: 1 / span 2; grid-column: 2; font-family: var(--font-hud); font-size: 1.45rem; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: .04em; min-width: 4.6ch; text-align: right; }
+
+.goal { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; border: 1px solid var(--line); border-radius: 10px; padding: 7px 11px; background: rgba(16,22,58,.6); font-size: .86rem; min-width: 0; }
+.goal span { color: var(--soft); min-width: 0; }
+.goal span::before { content: "Goal "; font-family: var(--font-hud); text-transform: uppercase; letter-spacing: .1em; font-size: .72rem; color: var(--glass); margin-right: 4px; }
+.goal b { font-family: var(--font-hud); font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--ink); }
+.goal b.hot { color: var(--core); }
+
+.stage { position: relative; display: grid; place-items: center; perspective: 1100px; min-height: 0; touch-action: none; user-select: none; -webkit-user-select: none; }
+.haze { position: absolute; width: calc(var(--S) * 2.1); aspect-ratio: 1; max-width: 100%; border-radius: 50%;
+  background: radial-gradient(circle, rgba(169,139,255,.55) 0%, rgba(120,80,240,.18) 40%, transparent 68%);
+  opacity: 0; transition: opacity .6s; pointer-events: none; filter: blur(6px); }
+.stage.inverted .haze { background: radial-gradient(circle, rgba(255,90,54,.5) 0%, rgba(255,90,54,.14) 40%, transparent 68%); }
+.cam { transform-style: preserve-3d; transform: rotateX(-28deg) rotateY(-40deg); }
+.cube { position: relative; width: var(--S); height: var(--S); transform-style: preserve-3d; }
+.face {
+  position: absolute; inset: 0; box-sizing: border-box;
+  display: grid; grid-template: repeat(var(--n), 1fr) / repeat(var(--n), 1fr); gap: calc(18% / var(--n)); padding: calc(15% / var(--n));
+  background: rgba(9, 18, 44, .9); border: 2px solid rgba(111, 246, 255, .6); border-radius: 6px;
+  box-shadow: inset 0 0 calc(var(--S) * .12) rgba(111, 246, 255, .10), 0 0 18px rgba(111, 246, 255, .12);
+  backface-visibility: hidden; -webkit-backface-visibility: hidden;
+}
+.face.away { pointer-events: none; }
+.face .mark { position: absolute; left: 50%; top: 50%; width: 15%; height: 15%; transform: translate(-50%, -50%); pointer-events: none; z-index: 0; color: rgba(111,246,255,.5); }
+.face .mark svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round; }
+.tile {
+  position: relative; z-index: 1; border: 1px solid rgba(111, 246, 255, .38); border-radius: calc(36% / var(--n));
+  background: linear-gradient(145deg, rgba(111,246,255,.13), rgba(111,246,255,.04));
+  padding: 0; cursor: pointer; color: rgba(111, 246, 255, .55); display: grid; place-items: center; min-width: 0; min-height: 0;
+  transition: background .25s, border-color .25s, box-shadow .25s; font-family: var(--font-hud);
+}
+.tile > svg { width: 58%; height: 58%; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.tile:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.tile.rot {
+  border-color: #ff9a6c; color: transparent;
+  background: repeating-linear-gradient(0deg, rgba(0,0,0,.22) 0 2px, transparent 2px 5px), radial-gradient(circle at 50% 50%, #ffc29a 0%, var(--rot) 42%, #7a1430 100%);
+  box-shadow: 0 0 14px rgba(255, 90, 54, .65); animation: glitch 1.8s steps(3) infinite;
+}
+.tile.rot.new { animation: spawn .35s ease-out, glitch 1.8s steps(3) .35s infinite; }
+.tile.rot.hard {
+  border: 2px solid #d6dcff; animation: none;
+  background: repeating-linear-gradient(45deg, rgba(20,8,30,.5) 0 3px, transparent 3px 7px), radial-gradient(circle, #ffb08a 0%, #d8402a 45%, #5a0f26 100%);
+  box-shadow: 0 0 10px rgba(214,220,255,.35), inset 0 0 0 2px rgba(10,6,20,.5);
+}
+@keyframes glitch { 0%,100% { filter: none; } 33% { filter: hue-rotate(-12deg) brightness(1.15); } 66% { filter: brightness(.9) saturate(1.3); } }
+@keyframes spawn { from { transform: scale(.4); filter: brightness(2.2); } to { transform: scale(1); } }
+.tile.core {
+  border-color: #fff3c8; color: #2a0a12;
+  background: radial-gradient(circle, #fffdf2 0 16%, var(--core) 30%, var(--rot) 58%, #4d0b1f 100%);
+  box-shadow: 0 0 22px rgba(255, 211, 107, .9), 0 0 40px rgba(255, 90, 54, .6); animation: beat .9s ease-in-out infinite;
+}
+.tile.core.twin { background: radial-gradient(circle, #f4ffff 0 14%, var(--glass) 26%, var(--core) 44%, var(--rot) 70%, #4d0b1f 100%); }
+.tile.core.dead { animation: none; background: radial-gradient(circle, #6a5a40 0%, #2a1a22 70%); border-color: #8a7a60; box-shadow: none; opacity: .8; }
+.tile.core.root { animation: none; color: #ffe0ec; border-color: #ffc0d6;
+  background: radial-gradient(circle, #ffd0e0 0 10%, var(--root) 36%, #5a0a2e 100%); box-shadow: 0 0 16px rgba(255,61,127,.8); }
+.tile.core.root.shield { border: 2px solid #ffffff; box-shadow: 0 0 0 3px rgba(255,255,255,.25), 0 0 16px rgba(255,61,127,.8); color: transparent; }
+.tile.core.heart { background: radial-gradient(circle, #ffffff 0 12%, var(--core) 26%, var(--root) 52%, #3a0620 100%); box-shadow: 0 0 26px rgba(255,211,107,1), 0 0 50px rgba(255,61,127,.8); }
+.tile.core.heart.sleeping { animation: beat 1.8s ease-in-out infinite; filter: saturate(.6); border: 2px solid #d6dcff; }
+@keyframes beat { 50% { transform: scale(.9); } }
+.tile.ward { border: 2px solid var(--glass); color: var(--glass); background: linear-gradient(145deg, rgba(111,246,255,.45), rgba(111,246,255,.16)); box-shadow: 0 0 12px rgba(111,246,255,.55); }
+.tile.worm { border-color: #ffb3c8; color: transparent; background: radial-gradient(circle at 40% 35%, #ff9bb0 0%, #d42a5c 45%, #4a0a26 100%); box-shadow: 0 0 10px rgba(212,42,92,.6); border-radius: 30%; }
+.tile.worm.head { color: #1a0410; background: radial-gradient(circle at 50% 45%, #fff2c0 0%, #ff8a5c 40%, #d42a5c 75%, #4a0a26 100%); box-shadow: 0 0 18px rgba(255,138,92,.9); border: 2px solid #fff2c0; }
+.pips { position: absolute; bottom: 9%; left: 0; right: 0; display: flex; justify-content: center; gap: 6%; }
+.pips i { width: 12%; aspect-ratio: 1; border-radius: 50%; background: #2a0a12; border: 1px solid #fff3c8; }
+.pips i.on { background: #fff8de; }
+.hp { font-weight: 700; font-size: calc(var(--S) / var(--n) * .3); line-height: 1; color: #2a0a12; }
+.fx { position: absolute; inset: -6%; border-radius: inherit; pointer-events: none; }
+.fx.zap { background: #fff; animation: zap .32s ease-out forwards; }
+.fx.wither { background: var(--root); animation: zap .45s ease-out forwards; }
+.fx.ward { border: 2px solid var(--glass); animation: zap .4s ease-out forwards; }
+.fx.deny { border: 2px solid #fff; animation: deny .3s ease-out forwards; }
+@keyframes zap { from { opacity: .95; transform: scale(.7); } to { opacity: 0; transform: scale(1.25); } }
+@keyframes deny { 0%, 100% { opacity: 0; transform: translateX(0); } 20% { opacity: 1; transform: translateX(-8%); } 60% { opacity: 1; transform: translateX(8%); } }
+.tile.hit { animation: hitk .25s ease-out; }
+@keyframes hitk { 30% { transform: scale(.78) rotate(-6deg); filter: brightness(2); } }
+
+.controls { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.ctl {
+  font-family: var(--font-hud); font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; color: var(--ink);
+  background: rgba(16, 22, 58, .85); border: 1px solid var(--line); border-radius: 10px;
+  padding: 9px 4px 7px; display: grid; justify-items: center; gap: 3px; cursor: pointer; transition: border-color .15s, background .15s, transform .1s;
+}
+.ctl svg { width: 26px; height: 26px; fill: none; stroke: var(--glass); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.ctl:hover { border-color: rgba(111,246,255,.6); background: rgba(24, 34, 84, .9); }
+.ctl:active { transform: scale(.96); }
+.status { min-height: 2.6em; font-size: .9rem; line-height: 1.35; color: var(--dim); text-align: center; text-wrap: balance; }
+.status b { color: var(--ink); font-weight: 600; }
+
+/* panels */
+.panel-wrap { position: fixed; inset: 0; display: grid; place-items: center; background: rgba(5, 7, 18, .74); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); place-items: start center;
+  padding: max(16px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) max(16px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); z-index: 5; overflow-y: auto; }
+.panel { width: min(100%, 470px); box-sizing: border-box; background: linear-gradient(170deg, #141b45, #0b1030); border: 1px solid rgba(111,246,255,.35);
+  border-radius: 14px; padding: 22px 20px 18px; box-shadow: 0 20px 60px rgba(0,0,0,.5), 0 0 40px rgba(111,246,255,.08); display: grid; gap: 12px; margin: auto 0; }
+.panel h2 { font-family: var(--font-hud); font-size: 1.6rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; margin: 0; text-wrap: balance; line-height: 1.1; }
+.panel h2 em { font-style: normal; color: var(--glass); }
+.panel h2.lost em { color: var(--rot); }
+.eyebrow { font-family: var(--font-hud); font-size: .74rem; letter-spacing: .14em; text-transform: uppercase; color: var(--dim); }
+.panel p { margin: 0; line-height: 1.5; font-size: .95rem; color: var(--soft); }
+.panel p b { color: var(--ink); }
+.control { border-left: 2px solid var(--glass); padding-left: 12px; }
+.control::before { content: "CONTROL"; display: block; font-family: var(--font-hud); font-size: .7rem; letter-spacing: .16em; color: var(--glass); margin-bottom: 2px; }
+.key { display: inline-block; width: .9em; height: .9em; border-radius: 3px; vertical-align: -1px; margin-right: 2px; }
+.key.r { background: var(--rot); box-shadow: 0 0 6px var(--rot); }
+.key.c { background: var(--core); box-shadow: 0 0 6px var(--core); }
+.btns { display: grid; gap: 8px; }
+.go { font-family: var(--font-hud); font-size: 1rem; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: #04121a;
+  background: var(--glass); border: 0; border-radius: 10px; padding: 12px 16px; cursor: pointer; box-shadow: 0 0 22px rgba(111,246,255,.4); }
+.go:hover { filter: brightness(1.08); }
+.ghost { font-family: var(--font-hud); font-size: .85rem; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--glass);
+  background: transparent; border: 1px solid var(--line); border-radius: 10px; padding: 10px 16px; cursor: pointer; }
+.ghost:hover { border-color: rgba(111,246,255,.6); }
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.stat { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; min-width: 0; }
+.stat b { display: block; font-family: var(--font-hud); font-size: 1.2rem; font-variant-numeric: tabular-nums; }
+.stat span { font-size: .7rem; color: var(--dim); text-transform: uppercase; letter-spacing: .06em; }
+.net-wrap { display: grid; grid-template-columns: auto 1fr; gap: 14px; align-items: center; }
+.net { display: grid; grid-template-columns: repeat(4, 32px); grid-template-rows: repeat(3, 32px); gap: 3px; }
+.net div { border-radius: 5px; border: 1px solid rgba(111,246,255,.35); display: grid; place-items: center; position: relative; color: var(--glass); font-size: .6rem; font-variant-numeric: tabular-nums; }
+.net div svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; position: absolute; top: 3px; left: 3px; opacity: .8; }
+.net div span { position: absolute; bottom: 2px; right: 4px; color: var(--ink); }
+.net div.blind { border: 2px solid var(--unseen); box-shadow: 0 0 10px rgba(169,139,255,.6); }
+.net-note { font-size: .86rem; line-height: 1.45; color: var(--soft); min-width: 0; }
+.net-note b { color: var(--unseen); }
+
+/* mutation alert */
+.panel.alert { border-color: rgba(255,90,54,.75); background: linear-gradient(170deg, #2a1030, #120a24); box-shadow: 0 20px 60px rgba(0,0,0,.55), 0 0 50px rgba(255,90,54,.25); animation: alertIn .55s steps(6) both; }
+.panel.alert .eyebrow { color: var(--rot); display: flex; align-items: center; gap: 8px; }
+.panel.alert .eyebrow::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--rot); box-shadow: 0 0 10px var(--rot); animation: warn .5s infinite alternate; }
+.panel.alert h2 em { color: var(--rot); }
+.mname { font-family: var(--font-hud); font-size: 1.05rem; letter-spacing: .12em; text-transform: uppercase; color: var(--core); margin-top: -6px; }
+.rule { display: grid; gap: 3px; }
+.rule h3 { margin: 0; font-family: var(--font-hud); font-size: .74rem; letter-spacing: .14em; text-transform: uppercase; color: var(--dim); font-weight: 600; }
+.rule.todo h3 { color: var(--glass); }
+.alert .go { background: var(--core); box-shadow: 0 0 22px rgba(255,211,107,.4); }
+@keyframes alertIn { 0% { opacity: 0; transform: translateX(-6px) skewX(4deg); } 40% { opacity: 1; transform: translateX(5px); } 70% { transform: translateX(-2px); } 100% { opacity: 1; transform: none; } }
+.diag { display: flex; align-items: center; justify-content: center; gap: 14px; flex-wrap: wrap; padding: 6px 0 2px; }
+.diag .g { display: grid; gap: 3px; }
+.diag .g i { width: 18px; height: 18px; border-radius: 4px; border: 1px solid rgba(111,246,255,.35); background: rgba(111,246,255,.07); }
+.diag .g i.r { background: var(--rot); border-color: #ff9a6c; }
+.diag .g i.R { background: repeating-linear-gradient(45deg, #5a0f26 0 2px, #d8402a 2px 5px); border: 2px solid #d6dcff; }
+.diag .g i.k { background: var(--root); border-color: #ffc0d6; box-shadow: 0 0 8px var(--root); }
+.diag .g i.K { background: var(--root); border: 2px solid #fff; }
+.diag .g i.w { background: rgba(111,246,255,.5); border: 2px solid var(--glass); }
+.diag .g i.b { background: #d42a5c; border-color: #ffb3c8; border-radius: 6px; }
+.diag .g i.h { background: #ff8a5c; border: 2px solid #fff2c0; border-radius: 6px; }
+.diag .g i.s { background: rgba(169,139,255,.28); border-color: var(--unseen); }
+.diag .g i.t { background: var(--core); border-color: #fff3c8; box-shadow: 0 0 8px var(--core); }
+.diag .g i.o { opacity: .25; }
+.diag .arrow { font-family: var(--font-hud); color: var(--dim); font-size: 1.1rem; }
+.diag-cap { font-size: .8rem; color: var(--dim); text-align: center; margin-top: -4px; }
+
+/* title and chapters */
+.title-h { font-size: 2.2rem !important; }
+.chaps { display: grid; gap: 6px; }
+.chap { display: grid; grid-template-columns: 2.4em 1fr auto; align-items: center; gap: 10px; text-align: left; width: 100%;
+  background: rgba(16,22,58,.7); border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px; color: var(--ink); cursor: pointer; font: inherit; }
+.chap:hover:not(:disabled) { border-color: rgba(111,246,255,.6); }
+.chap:disabled { opacity: .45; cursor: not-allowed; }
+.chap .num { font-family: var(--font-hud); font-weight: 700; color: var(--glass); font-size: .95rem; text-align: center; }
+.chap .nm { font-family: var(--font-hud); font-weight: 600; letter-spacing: .06em; text-transform: uppercase; font-size: .92rem; }
+.chap .nm small { display: block; font-family: var(--font-body); text-transform: none; letter-spacing: 0; font-weight: 400; color: var(--dim); font-size: .76rem; }
+.chap .sz { font-family: var(--font-hud); font-size: .78rem; color: var(--dim); font-variant-numeric: tabular-nums; }
+.linkish { background: none; border: 0; color: var(--dim); font: inherit; font-size: .8rem; text-decoration: underline; cursor: pointer; justify-self: center; padding: 4px; }
+.ending p { font-size: 1rem; }
+
+@media (prefers-reduced-motion: reduce) {
+  .tile.rot, .tile.core, .tile.rot.new, .meter.danger i, .panel.alert, .panel.alert .eyebrow::before, .tile.core.heart.sleeping { animation: none; }
+  .fx { display: none; }
+}
+@media (max-height: 680px) { .status { min-height: 2.4em; font-size: .82rem; } .ctl { padding: 6px 4px 5px; } .ctl small { display: none; } .goal { padding: 5px 10px; } }
+</style>
+
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>Capture the <span>Cube</span></h1>
+    <div class="hdr-r"><div class="lvl" id="lvl">Cube <b>1</b></div><button class="pz" id="pz" aria-label="Pause"><svg viewBox="0 0 16 16"><rect x="3" y="2.5" width="3.5" height="11" rx="1"/><rect x="9.5" y="2.5" width="3.5" height="11" rx="1"/></svg></button></div>
+  </header>
+  <div class="hud">
+    <div class="meter-label"><span>Corruption <b id="rotN">0</b></span><span>Lost at <b id="loseN">27</b></span></div>
+    <div class="clock" id="clock">0:00.0</div>
+    <div class="meter" id="meter"><i id="meterFill"></i></div>
+  </div>
+  <div class="goal" id="goal"><span id="goalTxt">Purge every corrupted tile</span><b id="goalN"></b></div>
+  <div class="stage" id="stage">
+    <div class="haze" id="haze"></div>
+    <div class="cam"><div class="cube" id="cube"></div></div>
+  </div>
+  <div class="controls" role="group" aria-label="Turn the cube">
+    <button class="ctl" id="b-left" data-turn="left" aria-label="Spin left (left arrow key)"><svg viewBox="0 0 24 24"><path d="M19 12H5.5"/><path d="M10.5 7 5.5 12l5 5"/></svg>Spin left</button>
+    <button class="ctl" id="b-right" data-turn="right" aria-label="Spin right (right arrow key)"><svg viewBox="0 0 24 24"><path d="M5 12h13.5"/><path d="M13.5 7l5 5-5 5"/></svg>Spin right</button>
+    <button class="ctl" id="b-up" data-turn="up" aria-label="Tip up (up arrow key)"><svg viewBox="0 0 24 24"><path d="M12 19V5.5"/><path d="M7 10.5l5-5 5 5"/></svg>Tip up</button>
+    <button class="ctl" id="b-down" data-turn="down" aria-label="Tip down (down arrow key)"><svg viewBox="0 0 24 24"><path d="M12 5v13.5"/><path d="M7 13.5l5 5 5-5"/></svg>Tip down</button>
+  </div>
+  <div class="status" id="status" aria-live="polite"></div>
+</div>
+
+<div class="panel-wrap" id="overlay"><div class="panel" id="panel" role="dialog" aria-modal="true"></div></div>
+
+<script>
+// ===== Capture the Cube: game engine (no DOM) =====
+const CTC = (() => {
+const r6 = v => Math.round(v * 1e6) / 1e6;
+const rotX = d => { const a = d * Math.PI / 180, c = r6(Math.cos(a)), s = r6(Math.sin(a)); return [[1,0,0],[0,c,-s],[0,s,c]]; };
+const rotY = d => { const a = d * Math.PI / 180, c = r6(Math.cos(a)), s = r6(Math.sin(a)); return [[c,0,s],[0,1,0],[-s,0,c]]; };
+const I3 = () => [[1,0,0],[0,1,0],[0,0,1]];
+const mul = (A, B) => A.map(r => [0,1,2].map(j => r[0]*B[0][j] + r[1]*B[1][j] + r[2]*B[2][j]));
+const app = (A, v) => A.map(r => r[0]*v[0] + r[1]*v[1] + r[2]*v[2]);
+const CAM = mul(rotX(-28), rotY(-40));
+const FACE_R = [I3(), rotY(90), rotY(180), rotY(-90), rotX(90), rotX(-90)];
+const FACE_N = FACE_R.map(R => app(R, [0, 0, 1]));
+const TURN_R = {left: rotY(-90), right: rotY(90), up: rotX(90), down: rotX(-90)};
+const TICK = .25;
+
+const geoCache = {};
+function geo(N) {
+  if (geoCache[N]) return geoCache[N];
+  const tiles = [];
+  FACE_R.forEach((R, f) => { for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) tiles.push({f, r, c, pos: app(R, [c - (N-1)/2, r - (N-1)/2, N/2])}); });
+  const NB = tiles.map((t, i) => { const o = []; tiles.forEach((u, j) => { if (i === j) return; const d = (t.pos[0]-u.pos[0])**2 + (t.pos[1]-u.pos[1])**2 + (t.pos[2]-u.pos[2])**2; if (d <= 1.01) o.push(j); }); return o; });
+  return geoCache[N] = {N, tiles, NB, n: tiles.length};
+}
+
+// ---------- chapters and cubes ----------
+const CHAPTERS = [
+  {name: 'Night Shift', label: 'Prologue', N: 3},
+  {name: 'Roots', label: 'Mutation I', N: 3, mut: 1},
+  {name: 'The Seal', label: 'Mutation II', N: 4, mut: 2},
+  {name: 'The Worm', label: 'Mutation III', N: 4, mut: 3},
+  {name: 'Twins', label: 'Mutation IV', N: 5, mut: 4},
+  {name: 'Inversion', label: 'Mutation V', N: 5, mut: 5},
+  {name: 'The Heart', label: 'Mutation VI', N: 5, mut: 6},
+];
+const C = (ch, o) => Object.assign({ch, N: CHAPTERS[ch].N}, o);
+const CUBES = [
+  C(0, {mode: 'purge', title: 'Spread', seeds: 7, p: .16,
+    beat: 'Watcher, we have rot on the Cube. Turn it, find it, purge it. Remember: it only spreads on the sides you aren’t looking at.'}),
+  C(0, {mode: 'purge', title: 'The Source', source: true, seeds: 5, p: .20, q: .55, hits: 5, dodge: 2.4, learn: false,
+    beat: 'That spread wasn’t random. Something is feeding it. Find the source and break it. Stare at it too long and it slips away.'}),
+  C(0, {mode: 'purge', title: 'It Learns', source: true, seeds: 6, p: .23, q: .65, hits: 6, dodge: 2.0, learn: true,
+    beat: 'It ran to the side you watched least. It’s mapping your habits. When it runs now, it runs to your blind spot.'}),
+  C(0, {mode: 'purge', title: 'Habits', source: true, seeds: 7, p: .26, q: .75, hits: 7, dodge: 1.8, learn: true,
+    beat: 'Faster now, and it runs sooner. Don’t settle into a pattern. Your pattern is its map.'}),
+
+  C(1, {mode: 'roots', title: 'Roots', roots: 2, p: .16, q: .45, alert: true,
+    beat: 'It stopped running. Something changed in the readings. It’s digging in.'}),
+  C(1, {mode: 'roots', title: 'Branches', roots: 2, p: .20, q: .55,
+    beat: 'Cut a branch off from its root and the whole branch dies on its own. Go for the joints.'}),
+  C(1, {mode: 'roots', title: 'Three Roots', roots: 3, p: .22, q: .60,
+    beat: 'Three roots this time. It’s spreading its bets across the Cube.'}),
+  C(1, {mode: 'roots', title: 'Deep Roots', roots: 3, p: .25, q: .70,
+    beat: 'It grows back faster around each root. Expose one, break it, move on. It always tries something new after this.'}),
+
+  C(2, {mode: 'seal', title: 'The Seal', groups: 1, size: 2, p: .10, wards: 12, alert: true,
+    beat: 'The Cube just grew. Sixteen tiles a side, more room to hide in. And our purge is bouncing straight off the rot.'}),
+  C(2, {mode: 'seal', title: 'Walls', groups: 1, size: 3, p: .12, wards: 12,
+    beat: 'Don’t chase it. Build the wall where it’s going, not where it’s been.'}),
+  C(2, {mode: 'seal', title: 'Two Clusters', groups: 2, size: 2, p: .14, wards: 15,
+    beat: 'Two clusters. Seal one and the wards around it come back to you for the next.'}),
+  C(2, {mode: 'seal', title: 'Thin Lines', groups: 2, size: 3, p: .18, wards: 15,
+    beat: 'It spreads thin now so every wall costs more. Spend your wards where they close the gap.'}),
+
+  C(3, {mode: 'worm', title: 'The Worm', len: 4, step: .70, smart: .60, grow: 6, trail: 2, p: .04, alert: true,
+    beat: 'All the rot just pulled together into one shape, and it’s moving. Like it has somewhere to be.'}),
+  C(3, {mode: 'worm', title: 'Line of Sight', len: 5, step: .60, smart: .75, grow: 6, trail: 1, p: .06,
+    beat: 'It won’t crawl onto a side you’re looking at. Use your view like a wall.'}),
+  C(3, {mode: 'worm', title: 'Coils', len: 5, step: .50, smart: .90, grow: 5, trail: 1, p: .08,
+    beat: 'The longer it gets, the less room it has. Let it coil, then close the last gap.'}),
+  C(3, {mode: 'worm', title: 'Dead Ends', len: 6, step: .42, smart: 1, grow: 5, trail: 1, p: .13,
+    beat: 'It sees dead ends coming now. Give it nothing but bad choices.'}),
+
+  C(4, {mode: 'twins', title: 'Twins', hits: 3, window: 5, dodge: 2.6, learn: false, seeds: 8, p: .14, q: .45, alert: true,
+    beat: 'Twenty-five tiles a side. The Cube is still growing, and there are two signals now. Identical.'}),
+  C(4, {mode: 'twins', title: 'Lifeline', hits: 3, window: 4.5, dodge: 2.4, learn: true, seeds: 9, p: .16, q: .50,
+    beat: 'Break one and the other pulls it back. You need both down at the same time.'}),
+  C(4, {mode: 'twins', title: 'Split Up', hits: 4, window: 4, dodge: 2.2, learn: true, seeds: 10, p: .18, q: .55,
+    beat: 'They separate on purpose. They know you only ever see three sides.'}),
+  C(4, {mode: 'twins', title: 'Mirror Pair', hits: 4, window: 3.5, dodge: 2.0, learn: true, seeds: 11, p: .20, q: .60,
+    beat: 'Quicker to run, quicker to revive. Hit one, find the other, don’t stop moving.'}),
+
+  C(5, {mode: 'invert', title: 'Inversion', seeds: 12, p: .10, alert: true,
+    beat: 'Watcher, it’s moving while you look at it. Every side you face is waking up.'}),
+  C(5, {mode: 'invert', title: 'Attention', seeds: 14, p: .13,
+    beat: 'It feeds on attention now. Turn to what you can handle, not to everything at once.'}),
+  C(5, {mode: 'invert', title: 'Spotlight', seeds: 16, p: .16,
+    beat: 'Clean what you see before you look anywhere else.'}),
+  C(5, {mode: 'invert', title: 'Last Trick', seeds: 18, p: .19,
+    beat: 'This is the last rule it can break. After this it has to show itself.'}),
+
+  C(6, {mode: 'heart', title: 'The Heart', roots: 3, p: .15, q: .42, wards: 20, heartHits: 8, dodge: 1.9, seeds3: 6, alert: true,
+    beat: 'We traced it. Dead center of the Cube’s memory, in the one place nobody ever looked. Everything you’ve learned, you’ll need now.'}),
+];
+CUBES.forEach((c, i) => { c.idx = i; c.k = CUBES.filter((d, j) => j < i && d.ch === c.ch).length; });
+
+function create(rng = Math.random) {
+  let S = null;
+  const pick = a => a[Math.floor(rng() * a.length)];
+  const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const corrupt = v => v === 1 || v === 2 || v === 4 || v === 5;
+  const emit = e => S.events.push(e);
+  const msg = html => emit({type: 'msg', html});
+  const fx = (i, kind) => emit({type: 'fx', i, kind});
+  const visT = i => S.vis[S.g.tiles[i].f];
+  const range = n => Array.from({length: n}, (_, i) => i);
+
+  function setS(i, v, fresh) { if (S.s[i] !== v) { S.s[i] = v; S.dirty.add(i); if (fresh) S.fresh.add(i); } }
+  function refreshVis() { S.vis = FACE_N.map(n => app(CAM, app(S.M, n))[2] > .05); S.visDirty = true; }
+  const hard = () => S.mode === 'seal' || (S.mode === 'heart' && S.phase === 2);
+  const rotCount = () => { let n = 0; for (let i = 0; i < S.n; i++) if (S.s[i] === 1) n++; return n; };
+  const count = () => { let n = 0; for (let i = 0; i < S.n; i++) if (corrupt(S.s[i])) n++; return n; };
+  const hiddenFree = () => shuffle(range(S.n).filter(i => !visT(i) && S.s[i] === 0));
+
+  function addCore(i, kind, hp, extra) {
+    const c = Object.assign({kind, i, hp, max: hp, seen: 0, dead: false, deadT: 0, runs: false, learn: false}, extra);
+    S.cores.push(c); S.coreAt.set(i, c); setS(i, 2); return c;
+  }
+  function removeCore(c) { S.coreAt.delete(c.i); S.cores.splice(S.cores.indexOf(c), 1); }
+  const shielded = i => S.g.NB[i].some(j => S.s[j] === 1 || S.s[j] === 2);
+  const dist = (a, b) => { const p = S.g.tiles[a].pos, q = S.g.tiles[b].pos; return Math.abs(p[0]-q[0]) + Math.abs(p[1]-q[1]) + Math.abs(p[2]-q[2]); };
+
+  // place k tiles on hidden faces, spread apart
+  function spreadOut(k, minD, avoid = []) {
+    const out = [];
+    for (const i of hiddenFree()) {
+      if (out.length >= k) break;
+      if ([...out, ...avoid].every(j => dist(i, j) >= minD)) out.push(i);
+    }
+    for (const i of hiddenFree()) { if (out.length >= k) break; if (!out.includes(i)) out.push(i); }
+    return out;
+  }
+  function growAround(i, k) {
+    let added = 0, frontier = [i];
+    while (added < k && frontier.length) {
+      const opts = frontier.flatMap(x => S.g.NB[x]).filter(j => S.s[j] === 0 && !visT(j));
+      if (!opts.length) break;
+      const j = pick(opts); setS(j, 1); frontier.push(j); added++;
+    }
+  }
+
+  function start(cfg) {
+    const g = geo(cfg.N);
+    S = {cfg, g, N: cfg.N, n: g.n, s: new Int8Array(g.n), M: I3(), vis: [], t: 0, acc: 0,
+      cores: [], coreAt: new Map(), worm: [], wormAcc: 0, wormMoves: 0,
+      wards: cfg.wards || 0, wardsMax: cfg.wards || 0, mode: cfg.mode, phase: cfg.mode === 'heart' ? 1 : 0,
+      watch: [0,0,0,0,0,0], dwell: [0,0,0,0,0,0], stats: {purged: 0, turns: 0, hits: 0, wards: 0, captured: 0},
+      escapes: 0, escapeTo: [0,0,0,0,0,0], events: [], dirty: new Set(), fresh: new Set(), over: null, LOSE: 3 * cfg.N * cfg.N,
+      visDirty: true, spotted: false, regen: 0};
+    refreshVis();
+    const N = cfg.N;
+    const seedRot = k => hiddenFree().slice(0, k).forEach(i => setS(i, 1));
+    if (cfg.mode === 'purge') {
+      if (cfg.source) addCore(hiddenFree()[0], 'source', cfg.hits, {runs: true, learn: cfg.learn});
+      seedRot(cfg.seeds);
+    } else if (cfg.mode === 'roots') {
+      spreadOut(cfg.roots, 3).forEach(i => addCore(i, 'root', 1));
+      S.cores.forEach(c => growAround(c.i, 2));
+    } else if (cfg.mode === 'seal') {
+      spreadOut(cfg.groups, 4).forEach(i => { setS(i, 1); growAround(i, cfg.size - 1); });
+    } else if (cfg.mode === 'worm') {
+      for (let tries = 0; tries < 200; tries++) {
+        const st = hiddenFree()[0], path = [st];
+        while (path.length < cfg.len) {
+          const o = S.g.NB[path[path.length - 1]].filter(j => !visT(j) && !path.includes(j));
+          if (!o.length) break; path.push(pick(o));
+        }
+        if (path.length === cfg.len) { S.worm = path.reverse(); break; }
+      }
+      S.worm.forEach((i, k) => setS(i, k ? 4 : 5));
+    } else if (cfg.mode === 'twins') {
+      const two = spreadOut(2, N + 1);
+      two.forEach(i => addCore(i, 'twin', cfg.hits, {runs: true, learn: cfg.learn}));
+      seedRot(cfg.seeds);
+    } else if (cfg.mode === 'invert') {
+      shuffle(range(S.n)).slice(0, cfg.seeds).forEach(i => setS(i, 1));
+    } else if (cfg.mode === 'heart') {
+      const hf = range(6).filter(f => !S.vis[f]);
+      const f = pick(hf), mid = Math.floor(N / 2);
+      const hi = S.g.tiles.findIndex(t => t.f === f && t.r === mid && t.c === mid);
+      S.heart = addCore(hi, 'heart', cfg.heartHits);
+      spreadOut(cfg.roots, 3, [hi]).forEach(i => addCore(i, 'root', 1));
+      S.cores.filter(c => c.kind === 'root').forEach(c => growAround(c.i, 3));
+    }
+    return S;
+  }
+
+  function end(kind) { if (S.over) return; S.over = kind; emit({type: kind}); }
+
+  function escape(c) {
+    const hidF = range(6).filter(f => !S.vis[f]);
+    const order = c.learn ? hidF.slice().sort((a, b) => S.watch[a] - S.watch[b]) : shuffle(hidF.slice());
+    for (const f of order) {
+      let cand = range(S.n).filter(i => S.g.tiles[i].f === f && S.s[i] === 0);
+      if (!cand.length) cand = range(S.n).filter(i => S.g.tiles[i].f === f && S.s[i] === 1);
+      if (!cand.length) continue;
+      const to = pick(cand), from = c.i;
+      S.coreAt.delete(from); setS(from, 1, true);
+      c.i = to; S.coreAt.set(to, c); S.s[to] = 0; setS(to, 2);
+      c.seen = 0; S.escapes++; S.escapeTo[f]++;
+      const who = c.kind === 'twin' ? 'A twin' : c.kind === 'heart' ? 'The heart' : 'It';
+      msg(c.learn ? `${who} ran to the side you’ve <b>watched least</b>.` : `${who} <b>slipped away</b> to a side you can’t see.`);
+      return;
+    }
+  }
+
+  function spreads(i) {
+    const v = S.s[i];
+    if (v === 1) return S.cfg.p;
+    if (v !== 2) return 0;
+    const c = S.coreAt.get(i);
+    if (!c || c.dead) return 0;
+    if (c.kind === 'heart' && S.phase === 1) return 0;
+    return S.cfg.q || S.cfg.p;
+  }
+  function spread() {
+    const inv = S.mode === 'invert', add = [];
+    for (let i = 0; i < S.n; i++) {
+      const rate = spreads(i); if (!rate) continue;
+      if (visT(i) !== inv) continue;
+      if (rng() < rate * TICK) {
+        const c = S.g.NB[i].filter(j => S.s[j] === 0 && visT(j) === inv);
+        if (c.length) add.push(pick(c));
+      }
+    }
+    add.forEach(j => { if (S.s[j] === 0) setS(j, 1, true); });
+  }
+  function wither() {
+    const alive = new Uint8Array(S.n), q = [];
+    S.cores.forEach(c => { if (c.kind === 'root') { alive[c.i] = 1; q.push(c.i); } });
+    while (q.length) { const i = q.pop(); for (const j of S.g.NB[i]) if (!alive[j] && S.s[j] === 1) { alive[j] = 1; q.push(j); } }
+    for (let i = 0; i < S.n; i++) if (S.s[i] === 1 && !alive[i] && rng() < .55) { setS(i, 0); fx(i, 'wither'); }
+  }
+  function groups() {
+    const seen = new Uint8Array(S.n), out = [];
+    for (let i = 0; i < S.n; i++) {
+      if (seen[i] || !(S.s[i] === 1 || S.s[i] === 2)) continue;
+      const g = [i], libs = new Set(); seen[i] = 1;
+      for (let k = 0; k < g.length; k++) for (const j of S.g.NB[g[k]]) {
+        if (S.s[j] === 0) libs.add(j);
+        else if (!seen[j] && (S.s[j] === 1 || S.s[j] === 2)) { seen[j] = 1; g.push(j); }
+      }
+      out.push({tiles: g, libs: [...libs], heart: g.some(t => S.s[t] === 2)});
+    }
+    return out;
+  }
+  function captureCheck() {
+    for (const gr of groups()) {
+      if (gr.libs.length) continue;
+      const wards = new Set();
+      gr.tiles.forEach(i => { S.g.NB[i].forEach(j => { if (S.s[j] === 3) wards.add(j); }); if (S.s[i] === 1) { setS(i, 0); fx(i, 'zap'); } });
+      let back = 0;
+      wards.forEach(w => { if (!S.g.NB[w].some(j => corrupt(S.s[j]))) { setS(w, 0); S.wards++; back++; } });
+      S.stats.captured++;
+      if (gr.heart) { phase(3); return; }
+      if (rotCount() === 0) { end('win'); return; }
+      msg(`<b>Sealed.</b> It collapsed${back ? ` and ${back} ${back === 1 ? 'ward came' : 'wards came'} back to you` : ''}.`);
+    }
+  }
+  function wormMove() {
+    const head = S.worm[0];
+    if (visT(head)) return;
+    const free = j => S.s[j] === 0 && !visT(j);
+    const cand = S.g.NB[head].filter(free);
+    if (room() === 0) { end('win'); return; }
+    let to;
+    if (rng() < S.cfg.smart && cand.length > 1) {
+      const sc = cand.map(c => reach(c));
+      const best = Math.max(...sc);
+      to = pick(cand.filter((c, k) => sc[k] === best));
+    } else to = pick(cand);
+    setS(head, 4); S.worm.unshift(to); setS(to, 5);
+    S.wormMoves++;
+    if (S.wormMoves % S.cfg.grow !== 0) {
+      const tail = S.worm.pop();
+      setS(tail, S.wormMoves % S.cfg.trail === 0 ? 1 : 0, true);
+    }
+  }
+  // free tiles the worm's head can still reach on the sides you can't see
+  function room(extraVis) {
+    if (!S.worm.length) return 0;
+    const vis = extraVis || S.vis, head = S.worm[0];
+    if (vis[S.g.tiles[head].f]) return Infinity;
+    const ok = j => S.s[j] === 0 && !vis[S.g.tiles[j].f];
+    const seen = new Uint8Array(S.n), q = S.g.NB[head].filter(ok); q.forEach(j => seen[j] = 1); let n = 0;
+    while (q.length) { const i = q.pop(); n++; for (const j of S.g.NB[i]) if (!seen[j] && ok(j)) { seen[j] = 1; q.push(j); } }
+    return n;
+  }
+  function reach(st, extraVis) {
+    const vis = extraVis || S.vis;
+    const ok = j => S.s[j] === 0 && !vis[S.g.tiles[j].f];
+    if (!ok(st)) return 0;
+    const seen = new Uint8Array(S.n), q = [st]; seen[st] = 1; let n = 0;
+    while (q.length) { const i = q.pop(); n++; for (const j of S.g.NB[i]) if (!seen[j] && ok(j)) { seen[j] = 1; q.push(j); } }
+    return n;
+  }
+  function phase(p) {
+    S.phase = p;
+    const h = S.heart;
+    if (p === 2) {
+      S.wards = S.wardsMax = S.cfg.wards;
+      for (let i = 0; i < S.n; i++) if (S.s[i] === 1) { setS(i, 0); fx(i, 'wither'); }
+      S.g.NB[h.i].filter(j => S.s[j] === 0 && !visT(j)).slice(0, 2).forEach(j => setS(j, 1, true));
+    } else if (p === 3) {
+      h.hp = h.max = S.cfg.heartHits; h.runs = true; h.learn = true; h.seen = 0;
+      hiddenFree().slice(0, S.cfg.seeds3).forEach(i => setS(i, 1, true));
+    }
+    for (let i = 0; i < S.n; i++) S.dirty.add(i);
+    emit({type: 'phase', p});
+  }
+
+  function tick() {
+    if (S.over) return;
+    const cfg = S.cfg;
+    for (const c of S.cores) {
+      if (c.kind === 'twin' && c.dead) {
+        c.deadT += TICK;
+        if (c.deadT >= cfg.window) { c.dead = false; c.hp = c.max; c.seen = 0; S.dirty.add(c.i); msg('Too slow. Its twin <b>brought it back</b>.'); }
+        continue;
+      }
+      if (!c.runs) continue;
+      if (visT(c.i)) { c.seen += TICK; if (c.seen >= cfg.dodge) escape(c); } else c.seen = 0;
+    }
+    spread();
+    if (S.mode === 'roots' || (S.mode === 'heart' && S.phase === 1)) wither();
+    if (S.mode === 'worm') { S.wormAcc += TICK; if (S.wormAcc >= cfg.step - 1e-9) { S.wormAcc = 0; wormMove(); } }
+    if (hard()) {
+      if (S.wards < S.wardsMax) { S.regen += TICK; if (S.regen >= (cfg.regen || 8)) { S.regen = 0; S.wards++; } } else S.regen = 0;
+      captureCheck();
+    }
+    if (S.mode === 'seal' && !S.over && rotCount() === 0) end('win');
+    if (!S.over && count() >= S.LOSE) end('lose');
+  }
+
+  function update(dt) {
+    if (!S || S.over) return;
+    S.t += dt;
+    for (let f = 0; f < 6; f++) if (S.vis[f]) S.watch[f] += dt;
+    for (let i = 0; i < S.n; i++) if (corrupt(S.s[i])) S.dwell[S.g.tiles[i].f] += dt;
+    S.acc += dt;
+    while (S.acc >= TICK && !S.over) { S.acc -= TICK; tick(); }
+  }
+
+  function turn(dir) {
+    S.M = mul(TURN_R[dir], S.M).map(r => r.map(v => Math.round(v)));
+    refreshVis(); S.stats.turns++;
+    const run = S.cores.find(c => c.runs && !c.dead && visT(c.i));
+    if (run) { msg(S.spotted ? '<b>Found it again.</b> Hit it!' : `<b>There’s ${run.kind === 'twin' ? 'a twin' : run.kind === 'heart' ? 'the heart' : 'the source'}.</b> Tap it before it slips away.`); S.spotted = true; }
+    else if (S.mode === 'worm' && visT(S.worm[0])) msg('You’re watching its <b>head</b>. It’s frozen while you look.');
+  }
+
+  function hitCore(c) {
+    const i = c.i;
+    if (c.kind === 'root') {
+      if (shielded(i)) { fx(i, 'deny'); msg('<b>Shielded.</b> Clear every corrupted tile touching this root first.'); return; }
+      removeCore(c); setS(i, 0); fx(i, 'zap'); S.stats.hits++;
+      const left = S.cores.filter(k => k.kind === 'root').length;
+      if (!left) { if (S.mode === 'heart') phase(2); else end('win'); }
+      else msg(`<b>Root broken.</b> ${left} left. Branches cut off from a root wither.`);
+      return;
+    }
+    if (c.kind === 'heart' && S.phase < 3) {
+      fx(i, 'deny');
+      msg(S.phase === 1 ? 'Its <b>roots</b> protect it. Break the roots first.' : 'It’s hardened. <b>Seal</b> the cluster around the heart.');
+      return;
+    }
+    if (c.kind === 'twin' && c.dead) { fx(i, 'deny'); msg('That one’s down. <b>Find its twin</b> before it revives.'); return; }
+    c.hp--; S.stats.hits++; fx(i, 'hit'); S.dirty.add(i);
+    if (c.hp > 0) { msg(`<b>${c.hp}</b> more ${c.hp === 1 ? 'hit' : 'hits'}.`); return; }
+    if (c.kind === 'twin') {
+      c.dead = true; c.deadT = 0;
+      const other = S.cores.find(k => k !== c && k.kind === 'twin');
+      if (other.dead) end('win');
+      else msg(`<b>One twin down.</b> Break the other within ${S.cfg.window} seconds.`);
+      return;
+    }
+    end(c.kind === 'heart' ? 'ending' : 'win');
+  }
+
+  function tap(i) {
+    if (!S || S.over || !visT(i)) return;
+    const v = S.s[i];
+    if (v === 1) {
+      if (hard()) { fx(i, 'deny'); msg('It’s hardened. <b>Wall it in</b> with wards on clean tiles.'); return; }
+      setS(i, 0); S.stats.purged++; fx(i, 'zap');
+      if ((S.mode === 'purge' && !S.cores.length) || S.mode === 'invert') { if (rotCount() === 0) end('win'); }
+    } else if (v === 0) {
+      if (!hard()) return;
+      if (S.wards <= 0) { fx(i, 'deny'); msg('No wards left. Tap a ward to <b>pick it back up</b>.'); return; }
+      setS(i, 3); S.wards--; S.stats.wards++; fx(i, 'ward');
+      captureCheck();
+    } else if (v === 3) {
+      setS(i, 0); if (hard()) S.wards++; fx(i, 'unward');
+    } else if (v === 2) hitCore(S.coreAt.get(i));
+    else if (v === 4 || v === 5) { fx(i, 'deny'); msg('You can’t cut it. <b>Trap its head</b> so it has nowhere to go.'); }
+  }
+
+  return {start, update, tap, turn, state: () => S, reach, room, count, rotCount, groups, visT, hard, shielded, drain() { const e = S.events; S.events = []; return e; }};
+}
+
+return {create, geo, CHAPTERS, CUBES, FACE_N, CAM, TURN_R, app, mul, I3, TICK};
+})();
+if (typeof module !== 'undefined') module.exports = CTC;
+
+</script>
+<script>
+(() => {
+const {CHAPTERS, CUBES, I3, mul} = CTC;
+const E = CTC.create();
+const $ = id => document.getElementById(id);
+const cubeEl = $('cube');
+const SAVE = 'capture-the-cube-v2';
+
+// ---------- story ----------
+const INTRO = [
+  'Lattice Station keeps one thing safe: <b>the Cube</b>, a solid block of memory that holds everything the station has ever recorded.',
+  'Tonight something got inside it. The sensors can’t see it. It only moves on the sides <b>nobody is watching</b>.',
+  'You’re the night Watcher. Turn the Cube, purge what you find, and don’t let it take half.',
+];
+const MUT = {
+  roots: {num: 'Mutation I', name: 'Roots',
+    changed: 'It stopped running and grew <b>roots</b>. Each root feeds the tiles around it, and it can’t be broken while anything corrupted touches it.',
+    todo: 'Clear the tiles touching a root to expose it, then tap it once. Cut a branch off from every root and the whole branch withers.',
+    diag: [['RRR', 'RkR', 'RRR'], ['...', '.K.', '...']], cap: 'Shielded, then exposed. Break it when it stands alone.'},
+  seal: {num: 'Mutation II', name: 'The Seal',
+    changed: 'It <b>hardened</b>. Tapping corrupted tiles does nothing now.',
+    todo: 'Tap clean tiles to place wards. When a cluster has no clean tile left to grow into, it collapses. Tap a ward to pick it back up. Wards slowly come back.',
+    diag: [['....', '.RR.', '....'], ['.ww.', 'wRRw', '.ww.']], cap: 'No clean tile touching it, so it has nowhere to go.'},
+  worm: {num: 'Mutation III', name: 'The Worm',
+    changed: 'It pulled itself into <b>one long worm</b>. It crawls across the sides you can’t see and sheds corruption behind it.',
+    todo: 'Squeeze its room to zero. It can’t crawl onto a side you’re looking at, or through its own body and trail. The goal bar shows its room. It freezes while you watch its head.',
+    diag: [['bbbbs', 'rhr.s', '.r..s']], cap: 'Its body, its trail and your view box the head in. It eats itself.'},
+  twins: {num: 'Mutation IV', name: 'Twins',
+    changed: 'It split into <b>two sources</b> that keep each other alive.',
+    todo: 'Break both twins within a few seconds of each other. Break one alone and the other brings it back.',
+    diag: [['t...t']], cap: 'Both down inside the window, or neither stays down.'},
+  invert: {num: 'Mutation V', name: 'Inversion',
+    changed: 'It turned your rule around. Now it grows <b>only on the sides you can see</b>, and freezes on the sides you can’t.',
+    todo: 'Purge every tile. Each turn wakes up whatever you reveal, so choose what you look at.',
+    diag: [['ss...', 'sr...', 'ss...'], ['ss...', 'rr.r.', 'sr...']], cap: 'Shaded tiles are in view. That’s where it grows now.'},
+  heart1: {num: 'Mutation VI', name: 'The Heart',
+    changed: 'It’s using everything at once. The <b>heart</b> sleeps under three roots and can’t be touched yet.',
+    todo: 'Break its roots first, the way you did before: expose each one, then tap it.',
+    diag: [['RRR', 'RkR', 'RRR'], ['...', '.K.', '...']], cap: 'Phase 1 of 3.'},
+  heart2: {num: 'The heart is mutating', name: 'Hardened Heart',
+    changed: 'With its roots gone, it <b>hardened</b> itself and everything around it.',
+    todo: 'Seal the cluster that holds the heart. Your wards are back.',
+    diag: [['.ww.', 'wtRw', '.ww.']], cap: 'Phase 2 of 3.'},
+  heart3: {num: 'The heart is mutating', name: 'Bare Heart',
+    changed: 'The shell broke. The heart is exposed, and it runs to the side you’ve <b>watched least</b>.',
+    todo: () => `Hit it ${CUBES[CUBES.length - 1].heartHits} times. Damage stays when it runs. The rot is soft again.`,
+    diag: [['.r.', 'rtr', '.r.']], cap: 'Phase 3 of 3. Finish it.'},
+};
+const ENDING = [
+  'The heart came apart into ordinary tiles: logs nobody read, alarms nobody answered, the back sides of a thousand screens.',
+  'It never came from outside. It grew in the station’s blind spots, the places that went unwatched long enough to rot, and it learned from the one habit everyone has: looking where they already look.',
+];
+
+// ---------- save ----------
+let save = {max: 0, cur: 0, all: false};
+try { const v = JSON.parse(localStorage.getItem(SAVE) || 'null'); if (v && typeof v.max === 'number') save = Object.assign(save, v); } catch (e) {}
+const persist = () => { try { localStorage.setItem(SAVE, JSON.stringify(save)); } catch (e) {} };
+
+// ---------- cube DOM ----------
+const GLYPH = {
+  ring: '<circle cx="12" cy="12" r="7"/>', peak: '<path d="M12 5 19.5 18h-15Z"/>', block: '<rect x="5.5" y="5.5" width="13" height="13" rx="1"/>',
+  gem: '<path d="M12 4 20 12 12 20 4 12Z"/>', cross: '<path d="M12 5v14M5 12h14"/>', spark: '<path d="M12 3l2 7 7 2-7 2-2 7-2-7-7-2 7-2Z"/>',
+  root: '<path d="M12 4v9M12 13l-5 6M12 13l5 6M12 9l-4-3M12 9l4-3"/>', ward: '<path d="M12 4 19 8v5c0 4-3 6-7 7-4-1-7-3-7-7V8Z"/>',
+  eye: '<path d="M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6Z"/><circle cx="12" cy="12" r="2.6" fill="currentColor"/>',
+};
+const FACES = [
+  {name: 'Ring', glyph: 'ring', css: ''}, {name: 'Peak', glyph: 'peak', css: 'rotateY(90deg)'}, {name: 'Block', glyph: 'block', css: 'rotateY(180deg)'},
+  {name: 'Gem', glyph: 'gem', css: 'rotateY(-90deg)'}, {name: 'Cross', glyph: 'cross', css: 'rotateX(90deg)'}, {name: 'Spark', glyph: 'spark', css: 'rotateX(-90deg)'},
+];
+const svg = g => `<svg viewBox="0 0 24 24" aria-hidden="true">${GLYPH[g]}</svg>`;
+let tileEls = [], faceEls = [], builtN = 0;
+function buildCube(N) {
+  if (builtN === N) return;
+  builtN = N; cubeEl.innerHTML = ''; tileEls = []; faceEls = [];
+  document.documentElement.style.setProperty('--n', N);
+  FACES.forEach((F, f) => {
+    const el = document.createElement('div');
+    el.className = 'face'; el.style.transform = `${F.css} translateZ(calc(var(--S) / 2))`;
+    for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'tile';
+      const idx = tileEls.length; b.dataset.k = '';
+      b.addEventListener('click', () => { if (performance.now() - swipedAt > 120) tap(idx); });
+      el.appendChild(b); tileEls.push(b);
+    }
+    const mark = document.createElement('div'); mark.className = 'mark'; mark.innerHTML = svg(F.glyph); el.appendChild(mark);
+    cubeEl.appendChild(el); faceEls.push(el);
+  });
+}
+
+// ---------- state ----------
+const alertSeen = new Set();
+let S = null, cur = 0, playing = false, paused = false, turning = null, swipedAt = -1e9, alerted = false, runStats = null;
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const fmt = s => `${Math.floor(s / 60)}:${(s % 60).toFixed(1).padStart(4, '0')}`;
+const say = html => { $('status').innerHTML = html; };
+const cfgOf = i => CUBES[i];
+
+function render(i) {
+  const b = tileEls[i], v = S.s[i], c = S.coreAt.get(i);
+  let cls = 'tile', k = '', label = 'Clean tile';
+  if (v === 1) { cls += E.hard() ? ' rot hard' : ' rot'; if (S.fresh.has(i)) cls += ' new'; label = E.hard() ? 'Hardened corrupted tile' : 'Corrupted tile'; }
+  else if (v === 2 && c) {
+    cls += ' core ' + c.kind;
+    if (c.kind === 'root') { const sh = E.shielded(i); if (sh) cls += ' shield'; k = 'root'; label = sh ? 'Shielded root' : 'Exposed root, tap to break'; }
+    else if (c.kind === 'heart' && S.phase < 3) { cls += ' sleeping'; k = 'sleep'; label = 'The heart, protected'; }
+    else if (c.dead) { cls += ' dead'; k = 'dead'; label = 'Broken twin'; }
+    else { k = 'hp' + c.hp + '/' + c.max; label = `${c.kind === 'twin' ? 'Twin' : c.kind === 'heart' ? 'Heart' : 'Source'}, ${c.hp} hits left`; }
+  }
+  else if (v === 3) { cls += ' ward'; k = 'ward'; label = 'Ward, tap to pick up'; }
+  else if (v === 4) { cls += ' worm'; label = 'Worm body'; }
+  else if (v === 5) { cls += ' worm head'; k = 'eye'; label = 'Worm head'; }
+  b.className = cls;
+  if (b.dataset.k !== k) {
+    b.dataset.k = k;
+    if (k === 'root') b.innerHTML = svg('root');
+    else if (k === 'ward') b.innerHTML = svg('ward');
+    else if (k === 'eye') b.innerHTML = svg('eye');
+    else if (k.startsWith('hp')) b.innerHTML = c.max <= 6 ? `<div class="pips">${Array.from({length: c.max}, (_, n) => `<i class="${n < c.hp ? 'on' : ''}"></i>`).join('')}</div>` : `<span class="hp">${c.hp}</span>`;
+    else b.innerHTML = '';
+  }
+  b.setAttribute('aria-label', label);
+}
+function renderAll() { for (let i = 0; i < S.n; i++) render(i); S.dirty.clear(); S.fresh.clear(); }
+function refreshFaces() {
+  faceEls.forEach((el, f) => { el.classList.toggle('away', !S.vis[f]); });
+  tileEls.forEach((b, i) => { b.tabIndex = S.vis[S.g.tiles[i].f] ? 0 : -1; });
+  S.visDirty = false;
+}
+function fx(i, kind) {
+  const b = tileEls[i]; if (!b || reduced) return;
+  if (kind === 'hit') { b.classList.remove('hit'); void b.offsetWidth; b.classList.add('hit'); return; }
+  if (kind === 'unward') kind = 'zap';
+  const d = document.createElement('i'); d.className = 'fx ' + kind; b.appendChild(d);
+  setTimeout(() => d.remove(), 500);
+}
+
+function goal() {
+  const m = S.mode, rot = E.rotCount();
+  const wardsN = () => `Wards ${S.wards}/${S.wardsMax}`;
+  if (m === 'purge' && !S.cores.length) return ['Purge every corrupted tile', `${rot} left`];
+  if (m === 'purge') return ['Break the source', `${S.cores[0].hp} ${S.cores[0].hp === 1 ? 'hit' : 'hits'}`];
+  if (m === 'roots') { const n = S.cores.length; return ['Expose and break every root', `${n} ${n === 1 ? 'root' : 'roots'}`]; }
+  if (m === 'seal') return ['Wall every cluster in with wards', wardsN()];
+  if (m === 'worm') { const r = E.room(); return ['Squeeze its room to zero', r === Infinity ? 'Frozen' : `Room ${r}`, r !== Infinity && r < 8]; }
+  if (m === 'twins') {
+    const down = S.cores.find(c => c.dead);
+    if (down) return ['Break the other twin now', `${Math.max(0, S.cfg.window - down.deadT).toFixed(1)}s`, true];
+    return ['Break both twins together', S.cores.map(c => c.hp).join(' · ') + ' hits'];
+  }
+  if (m === 'invert') return ['Purge it all. It grows where you look', `${rot} left`];
+  if (m === 'heart') {
+    if (S.phase === 1) { const n = S.cores.filter(c => c.kind === 'root').length; return ['Break the heart’s roots', `${n} ${n === 1 ? 'root' : 'roots'}`]; }
+    if (S.phase === 2) return ['Seal the cluster around the heart', wardsN()];
+    return ['Break the heart', `${S.heart.hp} ${S.heart.hp === 1 ? 'hit' : 'hits'}`];
+  }
+  return ['', ''];
+}
+let lastGoal = '';
+function updateHud() {
+  const n = E.count();
+  $('rotN').textContent = n; $('loseN').textContent = S.LOSE;
+  $('meterFill').style.width = Math.min(100, n / S.LOSE * 100) + '%';
+  $('meter').classList.toggle('danger', n >= S.LOSE * .75);
+  const inv = S.mode === 'invert';
+  let lurk = 0; for (let i = 0; i < S.n; i++) if (S.s[i] && S.s[i] !== 3 && S.vis[S.g.tiles[i].f] === inv) lurk++;
+  $('haze').style.opacity = inv ? 0 : Math.min(.9, lurk / (S.N * S.N * 2));
+  $('clock').textContent = fmt(S.t);
+  const [txt, num, hot] = goal(), key = txt + '|' + num + '|' + hot;
+  if (key !== lastGoal) { lastGoal = key; $('goalTxt').textContent = txt; $('goalN').textContent = num; $('goalN').classList.toggle('hot', !!hot); }
+}
+
+// ---------- flow ----------
+function startCube(i) {
+  cur = i; save.cur = i; save.max = Math.max(save.max, i); persist();
+  const cfg = cfgOf(i);
+  buildCube(cfg.N);
+  S = E.start(cfg);
+  cubeEl.style.transform = m3d(S.M);
+  turning = null; alerted = !cfg.alert || alertSeen.has(i); alertSeen.add(i);
+  $('stage').classList.toggle('inverted', cfg.mode === 'invert');
+  $('lvl').innerHTML = `Cube <b>${i + 1}</b> of ${CUBES.length}<br>${CHAPTERS[cfg.ch].name}`;
+  renderAll(); refreshFaces(); E.drain(); lastGoal = '';
+  const first = {purge: cfg.source ? 'The source is on a side you can’t see. <b>Turn the cube</b> to find it.' : 'It’s spreading on the sides you can’t see. <b>Turn the cube</b> to find it.',
+    roots: 'Something is <b>digging in</b> on the far sides.', seal: 'Find the clusters. <b>Wall them in.</b>', worm: 'It’s moving out of sight. <b>Find its head.</b>',
+    twins: 'Two signals on the far sides. <b>Find both.</b>', invert: 'Careful. <b>Whatever you see starts growing.</b>', heart: 'The heart is out of sight, under its roots.'}[cfg.mode];
+  say(first);
+  updateHud();
+  playing = true; paused = false; last = performance.now();
+}
+function alertPanel(key) {
+  const M = MUT[key];
+  const grid = rows => `<div class="g" style="grid-template-columns:repeat(${rows[0].length},18px)">${rows.join('').split('').map(ch => `<i class="${ch === '.' ? '' : ch}"></i>`).join('')}</div>`;
+  const diag = M.diag.map(grid).join('<span class="arrow" aria-hidden="true">→</span>');
+  const todo = typeof M.todo === 'function' ? M.todo() : M.todo;
+  return `<div class="eyebrow">${M.num}${M.num.startsWith('Mutation') ? ' detected' : ''}</div><h2>It has <em>mutated</em></h2><div class="mname">${M.name}</div>
+    <div class="rule"><h3>What changed</h3><p>${M.changed}</p></div>
+    <div class="rule todo"><h3>To stop it</h3><p>${todo}</p></div>
+    <div class="diag" aria-hidden="true">${diag}</div><div class="diag-cap">${M.cap}</div>
+    <div class="btns"><button class="go" id="go">Contain it</button></div>`;
+}
+function showAlert(key) {
+  paused = true;
+  show(alertPanel(key), {alert: true, go: () => { paused = false; last = performance.now(); }});
+}
+
+function show(html, o = {}) {
+  const p = $('panel');
+  p.className = 'panel' + (o.alert ? ' alert' : '') + (o.cls ? ' ' + o.cls : '');
+  p.innerHTML = html;
+  $('overlay').hidden = false;
+  const close = () => { $('overlay').hidden = true; };
+  const bind = (id, fn) => { const el = $(id); if (el) el.onclick = () => { close(); fn(); }; };
+  bind('go', o.go || (() => {}));
+  bind('chapters', showChapters);
+  if (o.bind) o.bind(bind);
+  const go = $('go'); if (go) go.focus();
+}
+function cubeCard(i) {
+  playing = false; cur = i; save.cur = i; persist();
+  const cfg = cfgOf(i), ch = CHAPTERS[cfg.ch];
+  const prevN = i > 0 ? cfgOf(i - 1).N : 3;
+  const grow = cfg.N !== prevN ? `<p>The Cube is now <b>${cfg.N}×${cfg.N}</b> on every side. Half of it is <b>${3 * cfg.N * cfg.N}</b> tiles.</p>` : '';
+  show(`<div class="eyebrow">${ch.label} · ${ch.name} · Cube ${i + 1} of ${CUBES.length}</div>
+    <h2><em>${cfg.title}</em></h2><p class="control">${cfg.beat}</p>${grow}
+    <div class="btns"><button class="go" id="go">Start cube ${i + 1}</button><button class="ghost" id="chapters">Chapters</button></div>`,
+    {go: () => startCube(i)});
+}
+function showTitle() {
+  playing = false;
+  const resume = save.cur > 0;
+  show(`<div class="eyebrow">Lattice Station · Night shift</div><h2 class="title-h">Capture the <em>Cube</em></h2>
+    ${INTRO.map(t => `<p>${t}</p>`).join('')}
+    <p>Tap <span class="key r"></span>corruption to purge it. Turn the Cube with the buttons, a swipe, or the arrow keys. Every turn shows you one side and hides another.</p>
+    <div class="btns"><button class="go" id="go">${resume ? `Continue · Cube ${save.cur + 1}` : 'Begin the shift'}</button>
+    ${resume ? '<button class="ghost" id="restart">Start over</button>' : ''}<button class="ghost" id="chapters">Chapters</button></div>`,
+    {go: () => cubeCard(save.cur), bind: b => b('restart', () => cubeCard(0))});
+}
+function showChapters() {
+  playing = false;
+  const firstOf = ch => CUBES.findIndex(c => c.ch === ch);
+  const rows = CHAPTERS.map((c, k) => {
+    const f = firstOf(k), lastI = CUBES.length - 1 - [...CUBES].reverse().findIndex(x => x.ch === k);
+    const open = save.all || f <= save.max;
+    const range = f === lastI ? `Cube ${f + 1}` : `Cubes ${f + 1}–${lastI + 1}`;
+    return `<button class="chap" id="ch${k}" ${open ? '' : 'disabled'}><span class="num">${k === 0 ? 'P' : ['I','II','III','IV','V','VI'][k - 1]}</span>
+      <span class="nm">${c.name}<small>${c.label} · ${range}${open ? '' : ' · locked'}</small></span><span class="sz">${c.N}×${c.N}</span></button>`;
+  }).join('');
+  show(`<div class="eyebrow">Chapters</div><h2>Pick a <em>shift</em></h2><p>Chapters unlock as you reach them. Your progress stays in this browser.</p>
+    <div class="chaps">${rows}</div>
+    <div class="btns"><button class="ghost" id="back">Back</button>${save.all ? '' : '<button class="linkish" id="unlock">Unlock every chapter to preview</button>'}</div>`,
+    {bind: b => {
+      CHAPTERS.forEach((c, k) => b('ch' + k, () => cubeCard(firstOf(k))));
+      b('back', () => S ? (playing ? resumeFromMenu() : showTitle()) : showTitle());
+      b('unlock', () => { save.all = true; persist(); showChapters(); });
+    }});
+  const first = document.querySelector('.chap:not(:disabled)'); if (first) first.focus();
+}
+function resumeFromMenu() { paused = false; last = performance.now(); }
+
+function debrief() {
+  const watch = S.watch, dwell = S.dwell;
+  const total = watch.reduce((a, b) => a + b, 0) || 1, dTot = dwell.reduce((a, b) => a + b, 0) || 1;
+  const blind = watch.indexOf(Math.min(...watch));
+  const pct = i => Math.round(watch[i] / total * 100);
+  const cell = (i, col, row) => `<div class="${i === blind ? 'blind' : ''}" style="grid-column:${col};grid-row:${row};background:rgba(111,246,255,${(.06 + .5 * watch[i] / total).toFixed(2)})">${svg(FACES[i].glyph)}<span>${pct(i)}%</span></div>`;
+  const net = `<div class="net" aria-hidden="true">${cell(4, 2, 1)}${cell(3, 1, 2)}${cell(0, 2, 2)}${cell(1, 3, 2)}${cell(2, 4, 2)}${cell(5, 2, 3)}</div>`;
+  let note = `Your blind spot was <b>${FACES[blind].name}</b>, watched ${pct(blind)}% of the time. The corruption spent ${Math.round(dwell[blind] / dTot * 100)}% of its time there.`;
+  if (S.escapes) { const ran = S.escapeTo[blind]; note += ` It ran ${S.escapes} ${S.escapes === 1 ? 'time' : 'times'}${ran ? `, ${ran} of them to ${FACES[blind].name}` : ''}.`; }
+  return `<div class="eyebrow">Where you looked</div><div class="net-wrap">${net}<div class="net-note">${note}</div></div>`;
+}
+const winLine = {purge: 'Purged', roots: 'Uprooted', seal: 'Sealed', worm: 'It ate itself', twins: 'Both twins down', invert: 'Purged', heart: 'Captured'};
+function onWin() {
+  playing = false;
+  if (!runStats) runStats = {t: 0, cubes: 0, purged: 0};
+  runStats.t += S.t; runStats.cubes++; runStats.purged += S.stats.purged;
+  let k = 0;
+  for (let i = 0; i < S.n; i++) if (S.s[i] && S.s[i] !== 3) { const j = i; setTimeout(() => { S.s[j] = 0; render(j); fx(j, 'zap'); updateHud(); }, 25 * k++); }
+  say(`<b>${winLine[S.mode]}.</b> Cube captured.`);
+  save.max = Math.max(save.max, Math.min(cur + 1, CUBES.length - 1)); persist();
+  setTimeout(() => {
+    const cfg = S.cfg, ch = CHAPTERS[cfg.ch];
+    const s = S.stats;
+    const third = S.mode === 'seal' ? [s.wards, 'Wards'] : S.mode === 'worm' ? [S.worm.length, 'Length'] : [s.purged, 'Purged'];
+    show(`<div class="eyebrow">${ch.name} · Cube ${cur + 1} of ${CUBES.length}</div><h2>Cube <em>captured</em></h2>
+      <div class="stats"><div class="stat"><b>${fmt(S.t)}</b><span>Time</span></div><div class="stat"><b>${third[0]}</b><span>${third[1]}</span></div><div class="stat"><b>${s.turns}</b><span>Turns</span></div></div>
+      ${debrief()}<div class="btns"><button class="go" id="go">Next cube</button><button class="ghost" id="chapters">Chapters</button></div>`,
+      {go: () => cubeCard(cur + 1)});
+  }, 500 + 25 * k);
+}
+function onLose() {
+  playing = false;
+  say('Half the cube is gone.');
+  setTimeout(() => show(`<div class="eyebrow">${CHAPTERS[S.cfg.ch].name} · Cube ${cur + 1}</div><h2 class="lost">Cube <em>lost</em></h2>
+    <p class="control">It took half the Cube after ${fmt(S.t)}. Reset it and go again, Watcher.</p>${debrief()}
+    <div class="btns"><button class="go" id="go">Try cube ${cur + 1} again</button><button class="ghost" id="chapters">Chapters</button></div>`,
+    {go: () => startCube(cur)}), 500);
+}
+function onEnding() {
+  playing = false;
+  if (!runStats) runStats = {t: 0, cubes: 0, purged: 0};
+  runStats.t += S.t; runStats.cubes++; runStats.purged += S.stats.purged;
+  for (let i = 0; i < S.n; i++) if (S.s[i] && S.s[i] !== 3) { const j = i; setTimeout(() => { S.s[j] = 0; render(j); fx(j, 'zap'); updateHud(); }, 20 * j); }
+  say('<b>The heart is broken.</b>');
+  save.cur = 0; persist();
+  setTimeout(() => show(`<div class="eyebrow">Lattice Station · 05:12 · Shift over</div><h2 class="title-h">The Cube is <em>yours</em></h2>
+    ${ENDING.map(t => `<p>${t}</p>`).join('')}
+    <p class="control">You can’t see every side, Watcher. Nobody can. You kept turning anyway. That was the job.</p>
+    <div class="stats"><div class="stat"><b>${runStats.cubes}</b><span>Cubes this run</span></div><div class="stat"><b>${fmt(runStats.t)}</b><span>Time</span></div><div class="stat"><b>${runStats.purged}</b><span>Purged</span></div></div>
+    <div class="btns"><button class="go" id="go">Play again from the start</button><button class="ghost" id="chapters">Chapters</button></div>`,
+    {cls: 'ending', go: () => { runStats = null; cubeCard(0); }}), 1600);
+}
+function pause() {
+  if (!playing || paused) return;
+  paused = true;
+  show(`<div class="eyebrow">Paused · Cube ${cur + 1}</div><h2>Holding <em>still</em></h2><p>Nothing spreads while you’re away.</p>
+    <div class="goal" style="display:block"><span>${goal()[0]}</span></div>
+    <div class="btns"><button class="go" id="go">Resume</button><button class="ghost" id="restart">Restart this cube</button><button class="ghost" id="chapters">Chapters</button></div>`,
+    {go: resumeFromMenu, bind: b => b('restart', () => startCube(cur))});
+}
+
+// ---------- input ----------
+const m3d = M => `matrix3d(${M[0][0]},${M[1][0]},${M[2][0]},0,${M[0][1]},${M[1][1]},${M[2][1]},0,${M[0][2]},${M[1][2]},${M[2][2]},0,0,0,0,1)`;
+const TURNS = {left: ['0,1,0', -90], right: ['0,1,0', 90], up: ['1,0,0', 90], down: ['1,0,0', -90]};
+function turn(dir) {
+  if (!playing || paused || turning || !$('overlay').hidden) return;
+  const [axis, deg] = TURNS[dir];
+  turning = {dir, axis, deg, t0: performance.now(), dur: reduced ? 120 : 340};
+}
+function stepTurn(now) {
+  if (!turning) return;
+  const k = Math.min(1, (now - turning.t0) / turning.dur);
+  const e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+  if (k < 1) { cubeEl.style.transform = `rotate3d(${turning.axis},${turning.deg * e}deg) ${m3d(S.M)}`; return; }
+  E.turn(turning.dir);
+  cubeEl.style.transform = m3d(S.M);
+  turning = null;
+}
+function tap(i) { if (!playing || paused || turning || !$('overlay').hidden) return; E.tap(i); }
+document.querySelectorAll('.ctl').forEach(b => b.addEventListener('click', () => turn(b.dataset.turn)));
+addEventListener('keydown', e => {
+  if (!$('overlay').hidden) return;
+  const m = {ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', a: 'left', d: 'right', w: 'up', s: 'down'}[e.key];
+  if (m) { e.preventDefault(); turn(m); }
+  if (e.key === 'p' || e.key === 'Escape') pause();
+});
+let sw = null;
+$('stage').addEventListener('pointerdown', e => { sw = {x: e.clientX, y: e.clientY}; });
+addEventListener('pointerup', e => {
+  if (!sw) return;
+  const dx = e.clientX - sw.x, dy = e.clientY - sw.y; sw = null;
+  if (Math.max(Math.abs(dx), Math.abs(dy)) < 36) return;
+  swipedAt = performance.now();
+  turn(Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 'left' : 'right') : (dy < 0 ? 'up' : 'down'));
+});
+addEventListener('pointercancel', () => { sw = null; });
+$('pz').addEventListener('click', pause);
+document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
+
+// ---------- loop ----------
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(.1, (now - last) / 1000); last = now;
+  if (S) {
+    stepTurn(now);
+    if (playing && !paused) {
+      E.update(dt);
+      if (!alerted && S.t >= .9 && !S.over) { alerted = true; showAlert(S.mode === 'heart' ? 'heart1' : S.mode); }
+    }
+    if (S.visDirty) refreshFaces();
+    S.dirty.forEach(render); S.dirty.clear(); S.fresh.clear();
+    if (S.mode === 'roots' || (S.mode === 'heart' && S.phase === 1)) S.cores.forEach(c => { if (c.kind === 'root') render(c.i); });
+    for (const ev of E.drain()) {
+      if (ev.type === 'msg') say(ev.html);
+      else if (ev.type === 'fx') fx(ev.i, ev.kind);
+      else if (ev.type === 'win') onWin();
+      else if (ev.type === 'lose') onLose();
+      else if (ev.type === 'ending') onEnding();
+      else if (ev.type === 'phase') { renderAll(); setTimeout(() => { if (playing) showAlert('heart' + ev.p); }, 350); paused = true; }
+    }
+    if (playing) updateHud();
+  }
+  requestAnimationFrame(frame);
+}
+
+// opening state: a calm cube behind the title
+S = E.start(Object.assign({}, CUBES[0], {seeds: 0}));
+buildCube(3); cubeEl.style.transform = m3d(S.M); renderAll(); refreshFaces(); E.drain(); updateHud();
+playing = false;
+requestAnimationFrame(frame);
+showTitle();
+window.__ctc = {E, state: () => S, startCube, cubeCard, turn, tap, showChapters};
+})();
+
+</script>
+
+</body></html>
