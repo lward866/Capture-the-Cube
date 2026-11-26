@@ -10,6 +10,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Inter:wght@400;500;600&display=swap">
 <style>
 /* Layout: one screen, a single centered column. HUD and goal on top, the cube in the middle, turn controls below.
+   The cube's size is set from the stage box in script, so it always fits between the goal bar and the controls.
    Deliberately dark: a night-shift monitor. One look, no light theme. */
 :root {
   --void: #070a17;
@@ -36,19 +37,23 @@ body {
 }
 .app {
   height: 100%; max-width: 560px; margin: 0 auto; box-sizing: border-box;
-  display: grid; grid-template-rows: auto auto auto 1fr auto auto; gap: 9px;
+  display: grid; grid-template-rows: auto auto auto minmax(0, 1fr) auto auto; gap: 9px;
   padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
-  padding-block: 12px 12px;
+  padding-block: max(10px, env(safe-area-inset-top, 0px)) max(10px, env(safe-area-inset-bottom, 0px));
 }
-header { display: flex; align-items: center; justify-content: space-between; gap: 6px 12px; flex-wrap: wrap; }
-.hdr-r { display: flex; align-items: center; gap: 10px; min-width: 0; }
+button { touch-action: manipulation; }
+header { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-width: 0; }
+.hdr-r { display: flex; align-items: center; gap: 8px; flex: none; }
 .pz { width: 34px; height: 34px; border-radius: 9px; border: 1px solid var(--line); background: rgba(16,22,58,.85); display: grid; place-items: center; cursor: pointer; padding: 0; flex: none; }
 .pz svg { width: 16px; height: 16px; fill: var(--glass); }
+.pz.snd svg { width: 20px; height: 20px; fill: none; stroke: var(--glass); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.pz { width: 40px; height: 40px; }
 .pz:focus-visible, .ctl:focus-visible, .go:focus-visible, .ghost:focus-visible, .chap:focus-visible { outline: 2px solid var(--glass); outline-offset: 2px; }
 h1 { white-space: nowrap; font-family: var(--font-hud); font-weight: 700; font-size: 1.15rem; letter-spacing: .08em; text-transform: uppercase; margin: 0; }
 h1 span { color: var(--glass); }
-.lvl { font-family: var(--font-hud); font-size: .8rem; color: var(--dim); letter-spacing: .06em; text-transform: uppercase; text-align: right; line-height: 1.2; }
-.lvl b { color: var(--ink); font-weight: 600; }
+.lvl { font-family: var(--font-hud); color: var(--dim); letter-spacing: .06em; text-transform: uppercase; line-height: 1.2; min-width: 0; }
+.lvl b { display: block; color: var(--ink); font-weight: 700; font-size: 1.02rem; letter-spacing: .08em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lvl span { display: block; font-size: .74rem; white-space: nowrap; }
 
 .hud { display: grid; grid-template-columns: 1fr auto; gap: 6px 14px; align-items: center; }
 .meter-label { font-family: var(--font-hud); font-size: .76rem; letter-spacing: .08em; text-transform: uppercase; color: var(--dim); display: flex; justify-content: space-between; gap: 8px; }
@@ -74,7 +79,7 @@ h1 span { color: var(--glass); }
 .cube { position: relative; width: var(--S); height: var(--S); transform-style: preserve-3d; }
 .face {
   position: absolute; inset: 0; box-sizing: border-box;
-  display: grid; grid-template: repeat(var(--n), 1fr) / repeat(var(--n), 1fr); gap: calc(18% / var(--n)); padding: calc(15% / var(--n));
+  display: grid; grid-template: repeat(var(--n), 1fr) / repeat(var(--n), 1fr); gap: calc(16% / var(--n)); padding: calc(12% / var(--n));
   background: rgba(9, 18, 44, .9); border: 2px solid rgba(111, 246, 255, .6); border-radius: 6px;
   box-shadow: inset 0 0 calc(var(--S) * .12) rgba(111, 246, 255, .10), 0 0 18px rgba(111, 246, 255, .12);
   backface-visibility: hidden; -webkit-backface-visibility: hidden;
@@ -101,7 +106,7 @@ h1 span { color: var(--glass); }
   background: repeating-linear-gradient(45deg, rgba(20,8,30,.5) 0 3px, transparent 3px 7px), radial-gradient(circle, #ffb08a 0%, #d8402a 45%, #5a0f26 100%);
   box-shadow: 0 0 10px rgba(214,220,255,.35), inset 0 0 0 2px rgba(10,6,20,.5);
 }
-@keyframes glitch { 0%,100% { filter: none; } 33% { filter: hue-rotate(-12deg) brightness(1.15); } 66% { filter: brightness(.9) saturate(1.3); } }
+@keyframes glitch { 0%,100% { opacity: 1; } 33% { opacity: .82; } 66% { opacity: .94; } }
 @keyframes spawn { from { transform: scale(.4); filter: brightness(2.2); } to { transform: scale(1); } }
 .tile.core {
   border-color: #fff3c8; color: #2a0a12;
@@ -222,19 +227,56 @@ h1 span { color: var(--glass); }
 .linkish { background: none; border: 0; color: var(--dim); font: inherit; font-size: .8rem; text-decoration: underline; cursor: pointer; justify-self: center; padding: 4px; }
 .ending p { font-size: 1rem; }
 
+/* chapter 1 additions: story fragments, archive, chapter list, teaser */
+.row2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; }
+.howto { font-size: .88rem !important; color: var(--dim) !important; }
+.frag { border: 1px solid rgba(169,139,255,.45); border-radius: 10px; padding: 10px 12px; background: rgba(169,139,255,.07); display: grid; gap: 3px; }
+.frag .eyebrow { color: var(--unseen); font-size: .68rem; }
+.frag b { font-family: var(--font-hud); font-weight: 600; letter-spacing: .06em; text-transform: uppercase; font-size: .8rem; color: var(--ink); }
+.frag p { font-size: .92rem; font-style: italic; }
+.partend { font-family: var(--font-hud); letter-spacing: .12em; text-transform: uppercase; font-size: .8rem !important; color: var(--core) !important; margin-top: -6px !important; }
+details.where summary { cursor: pointer; font-family: var(--font-hud); font-size: .74rem; letter-spacing: .14em; text-transform: uppercase; color: var(--dim); padding: 4px 0; }
+details.where[open] summary { margin-bottom: 8px; }
+.archive { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; max-height: min(60vh, 520px); overflow-y: auto; }
+.archive li { display: grid; grid-template-columns: 2em 1fr; gap: 8px; align-items: start; }
+.archive .fn { font-family: var(--font-hud); color: var(--unseen); font-size: .8rem; padding-top: 2px; }
+.archive b { font-family: var(--font-hud); font-weight: 600; letter-spacing: .05em; text-transform: uppercase; font-size: .78rem; }
+.archive p { font-size: .9rem; }
+.archive li.missing { opacity: .4; }
+.book { display: grid; grid-template-columns: 2.4em 1fr auto; align-items: center; gap: 10px; padding: 4px 12px 0; }
+.book .bnum { font-family: var(--font-hud); font-weight: 700; font-size: 1.5rem; color: var(--glass); text-align: center; }
+.book .nm { font-family: var(--font-hud); font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.book .nm small { display: block; font-family: var(--font-body); text-transform: none; letter-spacing: 0; font-weight: 400; color: var(--dim); font-size: .78rem; }
+.book.later { border: 1px dashed var(--line); border-radius: 10px; padding: 9px 12px; opacity: .65; }
+.book.later .bnum { color: var(--unseen); font-size: 1.2rem; }
+.book .tag { font-family: var(--font-hud); font-size: .7rem; letter-spacing: .1em; text-transform: uppercase; color: var(--unseen); }
+.teaser { border-top: 1px solid var(--line); padding-top: 12px; display: grid; gap: 4px; }
+.teaser .eyebrow { color: var(--unseen); }
+.teaser h3 { margin: 0; font-family: var(--font-hud); font-size: 1.2rem; letter-spacing: .08em; text-transform: uppercase; }
+
+/* phones held sideways: cube on the left, everything else on the right */
+@media (orientation: landscape) and (max-height: 540px) {
+  .app { max-width: 980px; grid-template-columns: minmax(0, 1.15fr) minmax(250px, 1fr); grid-template-rows: auto auto auto minmax(0, 1fr) auto; column-gap: 20px; row-gap: 7px;
+    grid-template-areas: "stage header" "stage hud" "stage goal" "stage status" "stage controls"; }
+  header { grid-area: header; } .hud { grid-area: hud; } .goal { grid-area: goal; } .stage { grid-area: stage; } .controls { grid-area: controls; } .status { grid-area: status; align-self: center; }
+  .ctl { padding: 6px 4px 5px; font-size: .66rem; }
+  .panel { padding: 16px 18px 14px; gap: 9px; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .tile.rot, .tile.core, .tile.rot.new, .meter.danger i, .panel.alert, .panel.alert .eyebrow::before, .tile.core.heart.sleeping { animation: none; }
   .fx { display: none; }
 }
-@media (max-height: 680px) { .status { min-height: 2.4em; font-size: .82rem; } .ctl { padding: 6px 4px 5px; } .ctl small { display: none; } .goal { padding: 5px 10px; } }
+@media (max-height: 680px) { .status { min-height: 2.4em; font-size: .82rem; } .ctl { padding: 6px 4px 5px; } .goal { padding: 5px 10px; } .app { gap: 7px; } .panel { padding: 18px 18px 14px; gap: 10px; } .title-h { font-size: 1.9rem !important; } }
+@media (max-height: 600px) { .ctl { font-size: 0; gap: 0; } .ctl svg { width: 22px; height: 22px; } .status { min-height: 2.3em; } }
 </style>
-
 </head>
 <body>
+
 <div class="app">
   <header>
-    <h1>Capture the <span>Cube</span></h1>
-    <div class="hdr-r"><div class="lvl" id="lvl">Cube <b>1</b></div><button class="pz" id="pz" aria-label="Pause"><svg viewBox="0 0 16 16"><rect x="3" y="2.5" width="3.5" height="11" rx="1"/><rect x="9.5" y="2.5" width="3.5" height="11" rx="1"/></svg></button></div>
+    <div class="lvl" id="lvl"><b>The Night Shift</b><span>Chapter 1</span></div>
+    <div class="hdr-r"><button class="pz snd" id="snd" aria-label="Mute music"></button><button class="pz" id="pz" aria-label="Pause"><svg viewBox="0 0 16 16"><rect x="3" y="2.5" width="3.5" height="11" rx="1"/><rect x="9.5" y="2.5" width="3.5" height="11" rx="1"/></svg></button></div>
   </header>
   <div class="hud">
     <div class="meter-label"><span>Corruption <b id="rotN">0</b></span><span>Lost at <b id="loseN">27</b></span></div>
@@ -662,6 +704,173 @@ if (typeof module !== 'undefined') module.exports = CTC;
 
 </script>
 <script>
+// Original generative ambient score, synthesized live with Web Audio. Nothing is sampled or copied:
+// slow pads in D minor, a low drone, sparse glassy plucks through delay and reverb,
+// and a heartbeat that rises with the corruption. Chapter close resolves to D major.
+const SND = (() => {
+  const AC = typeof window !== 'undefined' && (window.AudioContext || window.webkitAudioContext);
+  let ctx = null, master, music, sfxBus, padF, padG, droneG, pluckG, revIn, dlyIn;
+  let muted = false, started = false, intensity = 0, target = 0, mood = 'menu', nextT = 0, step = 0, chordI = 0, walk = 5, timer = null, closing = false;
+  const BPM = 66, E8 = 60 / BPM / 2, BAR = 16;
+  const hz = m => 440 * Math.pow(2, (m - 69) / 12);
+  const rnd = Math.random;
+  const MINOR = [[50, 57, 65, 69, 76], [46, 53, 62, 65, 69], [45, 53, 60, 64, 67], [48, 55, 62, 64, 69]];
+  const MAJOR = [[50, 57, 66, 69, 76], [43, 50, 59, 62, 66], [45, 52, 61, 64, 69], [50, 57, 62, 66, 74]];
+  const SC_MIN = [62, 65, 67, 69, 72, 74, 77, 79, 81, 84, 86];
+  const SC_MAJ = [62, 64, 66, 69, 71, 74, 76, 78, 81, 83, 86];
+  const LEVEL = {menu: .8, play: 1, pause: .35};
+
+  function impulse(sec, decay) {
+    const sr = ctx.sampleRate, len = Math.max(1, Math.floor(sr * sec)), b = ctx.createBuffer(2, len, sr);
+    for (let ch = 0; ch < 2; ch++) { const d = b.getChannelData(ch); for (let i = 0; i < len; i++) d[i] = (rnd() * 2 - 1) * Math.pow(1 - i / len, decay); }
+    return b;
+  }
+  function build() {
+    ctx = new AC();
+    const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 3; comp.connect(ctx.destination);
+    master = ctx.createGain(); master.gain.value = 0; master.connect(comp);
+    music = ctx.createGain(); music.gain.value = LEVEL.menu; music.connect(master);
+    sfxBus = ctx.createGain(); sfxBus.gain.value = .9; sfxBus.connect(master);
+    const rev = ctx.createConvolver(); rev.buffer = impulse(3.8, 2.6);
+    const revOut = ctx.createGain(); revOut.gain.value = .55; rev.connect(revOut); revOut.connect(master);
+    revIn = ctx.createGain(); revIn.connect(rev);
+    const dly = ctx.createDelay(2); dly.delayTime.value = E8 * 3;
+    const fb = ctx.createGain(); fb.gain.value = .38;
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2200;
+    dly.connect(lp); lp.connect(fb); fb.connect(dly);
+    const dOut = ctx.createGain(); dOut.gain.value = .45; lp.connect(dOut); dOut.connect(music); dOut.connect(revIn);
+    dlyIn = ctx.createGain(); dlyIn.connect(dly);
+    padF = ctx.createBiquadFilter(); padF.type = 'lowpass'; padF.frequency.value = 520; padF.Q.value = .6;
+    const lfo = ctx.createOscillator(); lfo.frequency.value = .05; const lfoG = ctx.createGain(); lfoG.gain.value = 160; lfo.connect(lfoG); lfoG.connect(padF.frequency); lfo.start();
+    padG = ctx.createGain(); padG.gain.value = .8; padF.connect(padG); padG.connect(music);
+    const padSend = ctx.createGain(); padSend.gain.value = .6; padG.connect(padSend); padSend.connect(revIn);
+    droneG = ctx.createGain(); droneG.gain.value = 0; droneG.connect(music);
+    [[38, 0], [45, 3]].forEach(([m, det]) => { const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.value = hz(m); o.detune.value = det; const g = ctx.createGain(); g.gain.value = m === 38 ? .5 : .22; o.connect(g); g.connect(droneG); o.start(); });
+    pluckG = ctx.createGain(); pluckG.gain.value = .7; pluckG.connect(music);
+    const pSend = ctx.createGain(); pSend.gain.value = .7; pluckG.connect(pSend); pSend.connect(revIn);
+    const pDly = ctx.createGain(); pDly.gain.value = .5; pluckG.connect(pDly); pDly.connect(dlyIn);
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+  }
+
+  function pad(notes, t, dur) {
+    notes.forEach((m, k) => {
+      const g = ctx.createGain(), peak = k === 0 ? .07 : .045;
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(peak, t + 3); g.gain.setTargetAtTime(0, t + dur, 1.4);
+      g.connect(padF);
+      [['sawtooth', -7], ['triangle', 6]].forEach(([type, det]) => {
+        const o = ctx.createOscillator(); o.type = type; o.frequency.value = hz(m); o.detune.value = det + (rnd() - .5) * 4;
+        o.connect(g); o.start(t); o.stop(t + dur + 7);
+      });
+    });
+  }
+  function bell(m, t, v, bus) {
+    const f = hz(m), g = ctx.createGain();
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.11 * v, t + .008); g.gain.exponentialRampToValueAtTime(.0006, t + 2.6);
+    g.connect(bus || pluckG);
+    const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.value = f; o.connect(g); o.start(t); o.stop(t + 2.8);
+    const o2 = ctx.createOscillator(); o2.type = 'sine'; o2.frequency.value = f * 2.005;
+    const g2 = ctx.createGain(); g2.gain.setValueAtTime(.35, t); g2.gain.exponentialRampToValueAtTime(.001, t + .7);
+    o2.connect(g2); g2.connect(g); o2.start(t); o2.stop(t + .8);
+  }
+  function thump(t, a) {
+    const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'sine';
+    o.frequency.setValueAtTime(92, t); o.frequency.exponentialRampToValueAtTime(44, t + .22);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.28 * a, t + .01); g.gain.exponentialRampToValueAtTime(.0008, t + .42);
+    o.connect(g); g.connect(music); o.start(t); o.stop(t + .5);
+  }
+  function noise(t, dur, f0, f1, gain, bus) {
+    const src = ctx.createBufferSource(); src.buffer = impulse(dur, .8);
+    const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 1.4;
+    bp.frequency.setValueAtTime(f0, t); bp.frequency.exponentialRampToValueAtTime(f1, t + dur);
+    const g = ctx.createGain(); g.gain.setValueAtTime(gain, t);
+    src.connect(bp); bp.connect(g); g.connect(bus || sfxBus); src.start(t); src.stop(t + dur + .05);
+  }
+
+  function schedule(s, t) {
+    const prog = closing ? MAJOR : MINOR, sc = closing ? SC_MAJ : SC_MIN;
+    if (s % BAR === 0) { pad(prog[chordI % prog.length], t, BAR * E8); chordI++; }
+    const play = mood === 'play';
+    let dens = closing ? .5 : mood === 'pause' ? .05 : .13 + intensity * .32;
+    if (s % 2) dens *= .5;
+    if (rnd() < dens) {
+      const moves = [-2, -1, -1, 0, 1, 1, 2];
+      walk = Math.max(0, Math.min(sc.length - 1, walk + moves[Math.floor(rnd() * moves.length)]));
+      bell(sc[walk], t, .5 + rnd() * .5);
+      if (!closing && intensity > .7 && rnd() < .25) bell(sc[walk] + 1, t + E8 * .5, .35);
+    }
+    if (play && !closing && intensity > .4) {
+      const a = Math.min(1, (intensity - .4) / .45), k = s % 8;
+      if (k === 0) thump(t, a); else if (k === 1 && intensity > .55) thump(t, a * .5);
+    }
+  }
+  function tick() {
+    timer = null;
+    if (!ctx) return;
+    intensity += (target - intensity) * .06;
+    const now = ctx.currentTime;
+    if (nextT < now) nextT = now + .05;
+    while (nextT < now + .4) { schedule(step, nextT); nextT += E8; step++; }
+    padF.frequency.setTargetAtTime((closing ? 900 : 480) + intensity * 1200, now, 1.2);
+    timer = setTimeout(tick, 100);
+  }
+  const ramp = (p, v, tc) => { if (ctx) p.setTargetAtTime(v, ctx.currentTime, tc || .4); };
+  function loop() { if (!timer) timer = setTimeout(tick, 0); }
+
+  return {
+    get muted() { return muted; },
+    start() {
+      if (!AC || muted) return;
+      try {
+        if (!ctx) build();
+        if (ctx.state === 'suspended') ctx.resume();
+        if (!started) { started = true; nextT = ctx.currentTime + .1; step = 0; ramp(master.gain, .55, 1.5); ramp(droneG.gain, .09, 3); }
+        loop();
+      } catch (e) {}
+    },
+    setMuted(m) {
+      muted = !!m;
+      if (!ctx) { if (!muted) this.start(); return; }
+      try {
+        if (muted) { ramp(master.gain, 0, .1); setTimeout(() => { if (muted && ctx) ctx.suspend(); }, 400); }
+        else { ctx.resume(); if (!started) this.start(); else { ramp(master.gain, .55, .3); loop(); } }
+      } catch (e) {}
+    },
+    setMood(m) { if (m === mood) return; mood = m; if (music) ramp(music.gain, LEVEL[m] || 1, m === 'pause' ? .25 : .8); },
+    setIntensity(x) { target = Math.max(0, Math.min(1, x || 0)); },
+    hidden(h) { if (!ctx || muted) return; try { h ? ctx.suspend() : (ctx.resume(), loop()); } catch (e) {} },
+    chapter(on) { closing = !!on; if (on) { chordI = 0; walk = 3; } },
+    sfx(kind) {
+      if (!ctx || muted || ctx.state !== 'running') return;
+      const t = ctx.currentTime + .01, sc = SC_MIN;
+      try {
+        if (kind === 'zap') bell(sc[6 + Math.floor(rnd() * 5)], t, .32, sfxBus);
+        else if (kind === 'hit') { bell(74, t, .5, sfxBus); thump(t, .5); }
+        else if (kind === 'ward') bell(81, t, .4, sfxBus);
+        else if (kind === 'unward') bell(69, t, .3, sfxBus);
+        else if (kind === 'wither') noise(t, .35, 900, 200, .05);
+        else if (kind === 'deny') { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'triangle'; o.frequency.value = 110; g.gain.setValueAtTime(.08, t); g.gain.exponentialRampToValueAtTime(.001, t + .15); o.connect(g); g.connect(sfxBus); o.start(t); o.stop(t + .2); }
+        else if (kind === 'turn') noise(t, .32, 380, 1500, .035);
+      } catch (e) {}
+    },
+    mutation() {
+      if (!ctx || muted) return;
+      try {
+        const t = ctx.currentTime + .02;
+        const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.setValueAtTime(180, t); lp.frequency.exponentialRampToValueAtTime(1800, t + 1.4); lp.frequency.exponentialRampToValueAtTime(300, t + 3.2);
+        const g = ctx.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.16, t + 1.2); g.gain.exponentialRampToValueAtTime(.001, t + 3.6);
+        lp.connect(g); g.connect(sfxBus); g.connect(revIn);
+        [38, 39, 50, 51].forEach(m => { const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = hz(m); o.connect(lp); o.start(t); o.stop(t + 3.8); });
+        bell(86, t + 1.1, .6, sfxBus); bell(87, t + 1.35, .5, sfxBus);
+      } catch (e) {}
+    },
+    capture() { if (!ctx || muted) return; try { const t = ctx.currentTime + .02; [74, 81, 86].forEach((m, k) => bell(m, t + k * .11, .7, sfxBus)); } catch (e) {} },
+    lose() { if (!ctx || muted) return; try { const t = ctx.currentTime + .02; [69, 65, 62, 57].forEach((m, k) => bell(m, t + k * .22, .6, sfxBus)); } catch (e) {} },
+    ending() { this.chapter(true); if (!ctx || muted) return; try { const t = ctx.currentTime + .1; [62, 66, 69, 74, 78, 81, 86].forEach((m, k) => bell(m, t + k * .16, .75, sfxBus)); } catch (e) {} },
+  };
+})();
+
+</script>
+<script>
 (() => {
 const {CHAPTERS, CUBES, I3, mul} = CTC;
 const E = CTC.create();
@@ -671,10 +880,59 @@ const SAVE = 'capture-the-cube-v2';
 
 // ---------- story ----------
 const INTRO = [
-  'Lattice Station keeps one thing safe: <b>the Cube</b>, a solid block of memory that holds everything the station has ever recorded.',
-  'Tonight something got inside it. The sensors can’t see it. It only moves on the sides <b>nobody is watching</b>.',
+  'Lattice Station keeps everything it has ever recorded inside <b>the Cube</b>. Tonight something got in, and it only moves on the sides <b>nobody is watching</b>.',
   'You’re the night Watcher. Turn the Cube, purge what you find, and don’t let it take half.',
 ];
+// Chapter 1 is the whole current game; its seven parts are the engine's CHAPTERS. Later chapters each change what you can see.
+const BOOK = {num: 1, name: 'The Night Shift', sight: 'It grows where you aren’t looking.'};
+const LATER = [
+  {num: 2, name: 'The Lower Ring', sight: 'Its only camera runs two seconds late.'},
+  {num: 3, name: '???', sight: 'Not recovered yet.'},
+];
+// One archive fragment per cube, recovered when you capture it. Read in order they tell how the rot began and where it leads.
+const FRAGS = [
+  ['Shift log · Watcher Ines · Night 1', 'Turned it all night. Nothing on it. Easiest job on the station.'],
+  ['Maintenance ticket 4410', 'Camera on the Block side flickers. Priority: low. Status: open.'],
+  ['Shift log · Ines · Night 40', 'I always start by turning left. Habit, I guess. The far sides all look the same anyway.'],
+  ['Memo · Director Hale', 'Night coverage cut to one Watcher. The Cube has never failed. It never will.'],
+  ['Archive note', 'Some records in here haven’t been opened in nine years. Nobody deletes anything. Nobody reads anything either.'],
+  ['Ticket 4410 · reopened', 'Block-side camera dead. Parts on order. Status: open.'],
+  ['Shift log · Watcher Teo', 'Ines quit. She said the Cube felt warm on the sides she wasn’t facing. I told her that’s not how cubes work.'],
+  ['Sensor report', 'Unindexed growth in old records. It spreads where the access logs are empty. Flagged for review. Review not scheduled.'],
+  ['Director Hale · internal', 'Do not log the growth. If the board hears the Cube has rot, we lose the station.'],
+  ['Shift log · Teo', 'It hardened tonight. You can’t scrub it anymore, only box it in. It felt like it was waiting for me to blink.'],
+  ['Engineer Okafor', 'The wards work because it needs somewhere to go. Leave it no unwatched space and it starves.'],
+  ['Ticket 4410 · closed', 'Won’t fix. Reason given: low traffic side.'],
+  ['Engineer Okafor', 'It isn’t random. It moves toward whatever we watch least. It learned that from us.'],
+  ['Shift log · Teo', 'It pulled itself into a line and crawled. I watched its head and it froze, like a kid caught out of bed.'],
+  ['Engineer Okafor', 'Old station plans show two Cube bays. Bay one is ours. Bay two is marked decommissioned. Nobody remembers doing that.'],
+  ['Director Hale · internal', 'Stop asking about bay two.'],
+  ['Shift log · Teo', 'Two of them now, keeping each other alive. I think one of them was answering something below us.'],
+  ['Engineer Okafor', 'The Cube’s signal runs down the old cable to the Lower Ring. Something down there is talking back.'],
+  ['Personnel file · Hale', 'Former night Watcher, Lower Ring. Transferred up after “the incident.” Record sealed.'],
+  ['Engineer Okafor', 'I found the bay two camera feed. It still works. It’s just two seconds behind.'],
+  ['Shift log · Teo', 'Tonight it grew wherever I looked. It knows we’re watching now. That’s worse.'],
+  ['Director Hale · unsent', 'We stopped watching Cube Two because it was easier. I was the last one down there. I turned the lights off myself.'],
+  ['Engineer Okafor', 'If it grows in what we ignore, Cube Two has been ignored for eleven years.'],
+  ['Shift log · Teo · last entry', 'Whoever takes the next shift: don’t turn left first. It knows.'],
+  ['Recovered from the heart', 'One access record. Location: Lower Ring, Cube Two. Last watched: eleven years ago. Status: awake.'],
+];
+// Gentle hints from CONTROL, shown when a cube is lost and in the pause menu.
+const HINTS = {
+  spread: ['Turn toward the sides you’ve looked at least. That’s where it’s been growing.', 'Clear what you can see, then turn. Every second you stay still, the far sides grow.'],
+  purge: ['The source runs when you hit it. Hit it, then check the sides you just turned away from.', 'It runs to the side you watch least. Break your habit and turn the other way.'],
+  roots: ['A root with a white ring is still shielded. Clear the rot touching it, then tap it.', 'Cut rot off from every root and that whole branch withers by itself.'],
+  seal: ['Ward the clean tiles right next to a cluster. A ward that touches nothing can be picked up and reused.', 'Wall in small clusters first. Each capture gives back the wards around it.'],
+  worm: ['Its room is the clean space it can still reach on the sides you can’t see. Turn so its way forward comes into view.', 'Watch its head to freeze it while you think. It can’t cross its own body or trail.'],
+  twins: ['Find both twins before you hit either one. Then break them back to back.', 'Once one twin is down the clock is short. Turn straight toward the other.'],
+  invert: ['Turn less. Every side you reveal starts growing.', 'Clear one view completely before you turn to the next.'],
+  heart: ['Roots, then a seal, then a chase. Each phase uses something you already know.', 'In the chase the damage stays. Keep turning toward the side you’ve watched least.'],
+};
+const hintKey = cfg => cfg.mode === 'purge' && !cfg.source ? 'spread' : cfg.mode;
+const PARTNUM = ['P', 'I', 'II', 'III', 'IV', 'V', 'VI'];
+// A slower, kinder version of a cube, offered after two losses in a row.
+const ease = cfg => Object.assign({}, cfg, {p: cfg.p * .7, q: cfg.q ? cfg.q * .7 : cfg.q, step: cfg.step ? cfg.step * 1.3 : cfg.step,
+  window: cfg.window ? cfg.window * 1.35 : cfg.window, dodge: cfg.dodge ? cfg.dodge * 1.25 : cfg.dodge, eased: true});
 const MUT = {
   roots: {num: 'Mutation I', name: 'Roots',
     changed: 'It stopped running and grew <b>roots</b>. Each root feeds the tiles around it, and it can’t be broken while anything corrupted touches it.',
@@ -715,9 +973,21 @@ const ENDING = [
 ];
 
 // ---------- save ----------
-let save = {max: 0, cur: 0, all: false};
+let save = {max: 0, cur: 0, all: false, found: [], mute: false, done: false};
 try { const v = JSON.parse(localStorage.getItem(SAVE) || 'null'); if (v && typeof v.max === 'number') save = Object.assign(save, v); } catch (e) {}
+if (!Array.isArray(save.found)) save.found = [];
 const persist = () => { try { localStorage.setItem(SAVE, JSON.stringify(save)); } catch (e) {} };
+const losses = {};
+
+// ---------- sound ----------
+const SPK = {on: '<path d="M3 9.5h3.5L11 5.5v13l-4.5-4H3Z"/><path d="M15 9a4 4 0 0 1 0 6M17.5 6.5a7.5 7.5 0 0 1 0 11"/>',
+  off: '<path d="M3 9.5h3.5L11 5.5v13l-4.5-4H3Z"/><path d="M15.5 9.5l5 5M20.5 9.5l-5 5"/>'};
+function syncSound() {
+  const b = $('snd'); if (b) { b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${SPK[save.mute ? 'off' : 'on']}</svg>`; b.setAttribute('aria-label', save.mute ? 'Turn music on' : 'Mute music'); b.setAttribute('aria-pressed', save.mute ? 'true' : 'false'); }
+  const t = $('snd2'); if (t) t.textContent = save.mute ? 'Music off · tap to turn on' : 'Music on · tap to mute';
+}
+function toggleSound() { save.mute = !save.mute; persist(); SND.setMuted(save.mute); syncSound(); }
+if (save.mute) SND.setMuted(true);
 
 // ---------- cube DOM ----------
 const GLYPH = {
@@ -833,15 +1103,15 @@ function updateHud() {
 }
 
 // ---------- flow ----------
-function startCube(i) {
+function startCube(i, eased) {
   cur = i; save.cur = i; save.max = Math.max(save.max, i); persist();
-  const cfg = cfgOf(i);
+  const cfg = eased ? ease(cfgOf(i)) : cfgOf(i);
   buildCube(cfg.N);
   S = E.start(cfg);
   cubeEl.style.transform = m3d(S.M);
   turning = null; alerted = !cfg.alert || alertSeen.has(i); alertSeen.add(i);
   $('stage').classList.toggle('inverted', cfg.mode === 'invert');
-  $('lvl').innerHTML = `Cube <b>${i + 1}</b> of ${CUBES.length}<br>${CHAPTERS[cfg.ch].name}`;
+  $('lvl').innerHTML = `<b>${CHAPTERS[cfg.ch].name}</b><span>Ch ${BOOK.num} · Cube ${i + 1} of ${CUBES.length}${cfg.eased ? ' · gentle' : ''}</span>`;
   renderAll(); refreshFaces(); E.drain(); lastGoal = '';
   const first = {purge: cfg.source ? 'The source is on a side you can’t see. <b>Turn the cube</b> to find it.' : 'It’s spreading on the sides you can’t see. <b>Turn the cube</b> to find it.',
     roots: 'Something is <b>digging in</b> on the far sides.', seal: 'Find the clusters. <b>Wall them in.</b>', worm: 'It’s moving out of sight. <b>Find its head.</b>',
@@ -862,7 +1132,7 @@ function alertPanel(key) {
     <div class="btns"><button class="go" id="go">Contain it</button></div>`;
 }
 function showAlert(key) {
-  paused = true;
+  paused = true; SND.mutation();
   show(alertPanel(key), {alert: true, go: () => { paused = false; last = performance.now(); }});
 }
 
@@ -872,9 +1142,12 @@ function show(html, o = {}) {
   p.innerHTML = html;
   $('overlay').hidden = false;
   const close = () => { $('overlay').hidden = true; };
-  const bind = (id, fn) => { const el = $(id); if (el) el.onclick = () => { close(); fn(); }; };
+  const bind = (id, fn) => { const el = $(id); if (el) el.onclick = () => { SND.start(); close(); fn(); }; };
   bind('go', o.go || (() => {}));
   bind('chapters', showChapters);
+  bind('archive', () => showArchive(o.back || showTitle));
+  const s2 = $('snd2'); if (s2) s2.onclick = () => { toggleSound(); };
+  syncSound();
   if (o.bind) o.bind(bind);
   const go = $('go'); if (go) go.focus();
 }
@@ -883,7 +1156,7 @@ function cubeCard(i) {
   const cfg = cfgOf(i), ch = CHAPTERS[cfg.ch];
   const prevN = i > 0 ? cfgOf(i - 1).N : 3;
   const grow = cfg.N !== prevN ? `<p>The Cube is now <b>${cfg.N}×${cfg.N}</b> on every side. Half of it is <b>${3 * cfg.N * cfg.N}</b> tiles.</p>` : '';
-  show(`<div class="eyebrow">${ch.label} · ${ch.name} · Cube ${i + 1} of ${CUBES.length}</div>
+  show(`<div class="eyebrow">Chapter ${BOOK.num} · ${ch.label} · Cube ${i + 1} of ${CUBES.length}</div>
     <h2><em>${cfg.title}</em></h2><p class="control">${cfg.beat}</p>${grow}
     <div class="btns"><button class="go" id="go">Start cube ${i + 1}</button><button class="ghost" id="chapters">Chapters</button></div>`,
     {go: () => startCube(i)});
@@ -891,11 +1164,13 @@ function cubeCard(i) {
 function showTitle() {
   playing = false;
   const resume = save.cur > 0;
-  show(`<div class="eyebrow">Lattice Station · Night shift</div><h2 class="title-h">Capture the <em>Cube</em></h2>
+  const arch = save.found.length ? `<button class="ghost" id="archive">Archive · ${save.found.length} of ${CUBES.length}</button>` : '';
+  show(`<div class="eyebrow">Chapter ${BOOK.num} · ${BOOK.name}</div><h2 class="title-h">Capture the <em>Cube</em></h2>
     ${INTRO.map(t => `<p>${t}</p>`).join('')}
-    <p>Tap <span class="key r"></span>corruption to purge it. Turn the Cube with the buttons, a swipe, or the arrow keys. Every turn shows you one side and hides another.</p>
+    <p class="howto">Tap <span class="key r"></span>corruption to purge it. Swipe the Cube or use the arrows to turn it. Every turn shows you one side and hides another.</p>
     <div class="btns"><button class="go" id="go">${resume ? `Continue · Cube ${save.cur + 1}` : 'Begin the shift'}</button>
-    ${resume ? '<button class="ghost" id="restart">Start over</button>' : ''}<button class="ghost" id="chapters">Chapters</button></div>`,
+    <div class="row2">${resume ? '<button class="ghost" id="restart">Start over</button>' : ''}<button class="ghost" id="chapters">Chapters</button>${arch}</div>
+    <button class="linkish" id="snd2"></button></div>`,
     {go: () => cubeCard(save.cur), bind: b => b('restart', () => cubeCard(0))});
 }
 function showChapters() {
@@ -905,18 +1180,28 @@ function showChapters() {
     const f = firstOf(k), lastI = CUBES.length - 1 - [...CUBES].reverse().findIndex(x => x.ch === k);
     const open = save.all || f <= save.max;
     const range = f === lastI ? `Cube ${f + 1}` : `Cubes ${f + 1}–${lastI + 1}`;
-    return `<button class="chap" id="ch${k}" ${open ? '' : 'disabled'}><span class="num">${k === 0 ? 'P' : ['I','II','III','IV','V','VI'][k - 1]}</span>
+    return `<button class="chap" id="ch${k}" ${open ? '' : 'disabled'}><span class="num">${PARTNUM[k]}</span>
       <span class="nm">${c.name}<small>${c.label} · ${range}${open ? '' : ' · locked'}</small></span><span class="sz">${c.N}×${c.N}</span></button>`;
   }).join('');
-  show(`<div class="eyebrow">Chapters</div><h2>Pick a <em>shift</em></h2><p>Chapters unlock as you reach them. Your progress stays in this browser.</p>
-    <div class="chaps">${rows}</div>
-    <div class="btns"><button class="ghost" id="back">Back</button>${save.all ? '' : '<button class="linkish" id="unlock">Unlock every chapter to preview</button>'}</div>`,
-    {bind: b => {
+  const later = LATER.map((c, k) => `<div class="book later"><span class="bnum">${c.num}</span><span class="nm">${c.name}<small>${c.sight}</small></span><span class="tag">${k === 0 ? 'Coming next' : 'Locked'}</span></div>`).join('');
+  show(`<div class="eyebrow">Chapters</div><h2>Pick a <em>shift</em></h2>
+    <div class="book"><span class="bnum">${BOOK.num}</span><span class="nm">${BOOK.name}<small>${BOOK.sight}${save.done ? ' · complete' : ''}</small></span></div>
+    <div class="chaps">${rows}</div>${later}
+    <div class="btns"><div class="row2"><button class="ghost" id="back">Back</button>${save.found.length ? `<button class="ghost" id="archive">Archive · ${save.found.length}</button>` : ''}</div>${save.all ? '' : '<button class="linkish" id="unlock">Unlock every part to preview</button>'}</div>`,
+    {back: showChapters, bind: b => {
       CHAPTERS.forEach((c, k) => b('ch' + k, () => cubeCard(firstOf(k))));
       b('back', () => S ? (playing ? resumeFromMenu() : showTitle()) : showTitle());
       b('unlock', () => { save.all = true; persist(); showChapters(); });
     }});
   const first = document.querySelector('.chap:not(:disabled)'); if (first) first.focus();
+}
+function showArchive(back) {
+  const items = FRAGS.map(([who, txt], i) => save.found.includes(i)
+    ? `<li><span class="fn">${String(i + 1).padStart(2, '0')}</span><div><b>${who}</b><p>${txt}</p></div></li>`
+    : `<li class="missing"><span class="fn">${String(i + 1).padStart(2, '0')}</span><div><b>Not recovered</b><p>Capture cube ${i + 1} to recover it.</p></div></li>`).join('');
+  show(`<div class="eyebrow">Chapter ${BOOK.num} · Archive · ${save.found.length} of ${CUBES.length}</div><h2>What the Cube <em>remembers</em></h2>
+    <ol class="archive">${items}</ol>
+    <div class="btns"><button class="go" id="go">Back</button></div>`, {go: back || showTitle});
 }
 function resumeFromMenu() { paused = false; last = performance.now(); }
 
@@ -929,56 +1214,73 @@ function debrief() {
   const net = `<div class="net" aria-hidden="true">${cell(4, 2, 1)}${cell(3, 1, 2)}${cell(0, 2, 2)}${cell(1, 3, 2)}${cell(2, 4, 2)}${cell(5, 2, 3)}</div>`;
   let note = `Your blind spot was <b>${FACES[blind].name}</b>, watched ${pct(blind)}% of the time. The corruption spent ${Math.round(dwell[blind] / dTot * 100)}% of its time there.`;
   if (S.escapes) { const ran = S.escapeTo[blind]; note += ` It ran ${S.escapes} ${S.escapes === 1 ? 'time' : 'times'}${ran ? `, ${ran} of them to ${FACES[blind].name}` : ''}.`; }
-  return `<div class="eyebrow">Where you looked</div><div class="net-wrap">${net}<div class="net-note">${note}</div></div>`;
+  return `<div class="net-wrap">${net}<div class="net-note">${note}</div></div>`;
 }
+const fragHtml = i => `<div class="frag"><div class="eyebrow">Recovered · fragment ${i + 1} of ${CUBES.length}</div><b>${FRAGS[i][0]}</b><p>${FRAGS[i][1]}</p></div>`;
 const winLine = {purge: 'Purged', roots: 'Uprooted', seal: 'Sealed', worm: 'It ate itself', twins: 'Both twins down', invert: 'Purged', heart: 'Captured'};
+function recover(i) { if (!save.found.includes(i)) { save.found.push(i); save.found.sort((a, b) => a - b); } }
 function onWin() {
-  playing = false;
+  playing = false; SND.capture();
+  losses[cur] = 0;
   if (!runStats) runStats = {t: 0, cubes: 0, purged: 0};
   runStats.t += S.t; runStats.cubes++; runStats.purged += S.stats.purged;
   let k = 0;
   for (let i = 0; i < S.n; i++) if (S.s[i] && S.s[i] !== 3) { const j = i; setTimeout(() => { S.s[j] = 0; render(j); fx(j, 'zap'); updateHud(); }, 25 * k++); }
   say(`<b>${winLine[S.mode]}.</b> Cube captured.`);
+  recover(cur);
   save.max = Math.max(save.max, Math.min(cur + 1, CUBES.length - 1)); persist();
   setTimeout(() => {
     const cfg = S.cfg, ch = CHAPTERS[cfg.ch];
     const s = S.stats;
     const third = S.mode === 'seal' ? [s.wards, 'Wards'] : S.mode === 'worm' ? [S.worm.length, 'Length'] : [s.purged, 'Purged'];
-    show(`<div class="eyebrow">${ch.name} · Cube ${cur + 1} of ${CUBES.length}</div><h2>Cube <em>captured</em></h2>
+    const partEnd = cur + 1 < CUBES.length && cfgOf(cur + 1).ch !== cfg.ch ? `<p class="partend">Part ${PARTNUM[cfg.ch]} · ${ch.name} complete</p>` : '';
+    show(`<div class="eyebrow">${ch.name} · Cube ${cur + 1} of ${CUBES.length}</div><h2>Cube <em>captured</em></h2>${partEnd}
+      ${fragHtml(cur)}
       <div class="stats"><div class="stat"><b>${fmt(S.t)}</b><span>Time</span></div><div class="stat"><b>${third[0]}</b><span>${third[1]}</span></div><div class="stat"><b>${s.turns}</b><span>Turns</span></div></div>
-      ${debrief()}<div class="btns"><button class="go" id="go">Next cube</button><button class="ghost" id="chapters">Chapters</button></div>`,
+      <details class="where"><summary>Where you looked</summary>${debrief()}</details>
+      <div class="btns"><button class="go" id="go">Next cube</button><button class="ghost" id="chapters">Chapters</button></div>`,
       {go: () => cubeCard(cur + 1)});
   }, 500 + 25 * k);
 }
 function onLose() {
-  playing = false;
+  playing = false; SND.lose();
+  losses[cur] = (losses[cur] || 0) + 1;
+  const tips = HINTS[hintKey(cfgOf(cur))], tip = tips[(losses[cur] - 1) % tips.length];
+  const offerEase = losses[cur] >= 2 && !S.cfg.eased;
   say('Half the cube is gone.');
   setTimeout(() => show(`<div class="eyebrow">${CHAPTERS[S.cfg.ch].name} · Cube ${cur + 1}</div><h2 class="lost">Cube <em>lost</em></h2>
-    <p class="control">It took half the Cube after ${fmt(S.t)}. Reset it and go again, Watcher.</p>${debrief()}
-    <div class="btns"><button class="go" id="go">Try cube ${cur + 1} again</button><button class="ghost" id="chapters">Chapters</button></div>`,
-    {go: () => startCube(cur)}), 500);
+    <p class="control">It took half the Cube after ${fmt(S.t)}. ${tip}</p>
+    <details class="where"><summary>Where you looked</summary>${debrief()}</details>
+    <div class="btns"><button class="go" id="go">Try cube ${cur + 1} again</button>${offerEase ? '<button class="ghost" id="easy">Try a gentler version</button>' : ''}<button class="ghost" id="chapters">Chapters</button></div>`,
+    {go: () => startCube(cur), bind: b => b('easy', () => startCube(cur, true))}), 500);
 }
 function onEnding() {
-  playing = false;
+  playing = false; SND.ending();
   if (!runStats) runStats = {t: 0, cubes: 0, purged: 0};
   runStats.t += S.t; runStats.cubes++; runStats.purged += S.stats.purged;
   for (let i = 0; i < S.n; i++) if (S.s[i] && S.s[i] !== 3) { const j = i; setTimeout(() => { S.s[j] = 0; render(j); fx(j, 'zap'); updateHud(); }, 20 * j); }
   say('<b>The heart is broken.</b>');
-  save.cur = 0; persist();
-  setTimeout(() => show(`<div class="eyebrow">Lattice Station · 05:12 · Shift over</div><h2 class="title-h">The Cube is <em>yours</em></h2>
+  recover(cur); save.cur = 0; save.done = true; persist();
+  const next = LATER[0];
+  setTimeout(() => show(`<div class="eyebrow">Chapter ${BOOK.num} complete · 05:12</div><h2 class="title-h">The Cube is <em>yours</em></h2>
     ${ENDING.map(t => `<p>${t}</p>`).join('')}
     <p class="control">You can’t see every side, Watcher. Nobody can. You kept turning anyway. That was the job.</p>
+    ${fragHtml(cur)}
     <div class="stats"><div class="stat"><b>${runStats.cubes}</b><span>Cubes this run</span></div><div class="stat"><b>${fmt(runStats.t)}</b><span>Time</span></div><div class="stat"><b>${runStats.purged}</b><span>Purged</span></div></div>
-    <div class="btns"><button class="go" id="go">Play again from the start</button><button class="ghost" id="chapters">Chapters</button></div>`,
-    {cls: 'ending', go: () => { runStats = null; cubeCard(0); }}), 1600);
+    <div class="teaser"><div class="eyebrow">Coming next · Chapter ${next.num}</div><h3>${next.name}</h3><p>Under the station, Cube Two is awake. Its only camera runs two seconds late, so you’ll be fighting what was already there.</p></div>
+    <div class="btns"><button class="go" id="archive">Read the archive · ${save.found.length} of ${CUBES.length}</button><div class="row2"><button class="ghost" id="go">Play again</button><button class="ghost" id="chapters">Chapters</button></div></div>`,
+    {cls: 'ending', back: () => showTitle(), go: () => { runStats = null; cubeCard(0); }}), 1600);
 }
 function pause() {
   if (!playing || paused) return;
   paused = true;
+  const tips = HINTS[hintKey(S.cfg)];
   show(`<div class="eyebrow">Paused · Cube ${cur + 1}</div><h2>Holding <em>still</em></h2><p>Nothing spreads while you’re away.</p>
     <div class="goal" style="display:block"><span>${goal()[0]}</span></div>
-    <div class="btns"><button class="go" id="go">Resume</button><button class="ghost" id="restart">Restart this cube</button><button class="ghost" id="chapters">Chapters</button></div>`,
-    {go: resumeFromMenu, bind: b => b('restart', () => startCube(cur))});
+    <p class="control">${tips[Math.floor(S.t / 20) % tips.length]}</p>
+    <div class="btns"><button class="go" id="go">Resume</button><div class="row2"><button class="ghost" id="restart">Restart cube</button><button class="ghost" id="chapters">Chapters</button></div>
+    <button class="linkish" id="snd2"></button></div>`,
+    {go: resumeFromMenu, bind: b => b('restart', () => startCube(cur, S.cfg.eased))});
 }
 
 // ---------- input ----------
@@ -988,6 +1290,7 @@ function turn(dir) {
   if (!playing || paused || turning || !$('overlay').hidden) return;
   const [axis, deg] = TURNS[dir];
   turning = {dir, axis, deg, t0: performance.now(), dur: reduced ? 120 : 340};
+  SND.sfx('turn');
 }
 function stepTurn(now) {
   if (!turning) return;
@@ -998,7 +1301,20 @@ function stepTurn(now) {
   cubeEl.style.transform = m3d(S.M);
   turning = null;
 }
-function tap(i) { if (!playing || paused || turning || !$('overlay').hidden) return; E.tap(i); }
+function tap(i) { if (!playing || paused || turning || !$('overlay').hidden) return; E.tap(aim(i)); }
+// Touch aim assist: a tap that lands on a clean tile next to corruption on the same side counts as a tap on it.
+// Not in hardened modes, where clean tiles are where wards go.
+function aim(i) {
+  if (S.s[i] !== 0 || E.hard()) return i;
+  const f = S.g.tiles[i].f; let best = i, bs = 0;
+  for (const j of S.g.NB[i]) {
+    if (S.g.tiles[j].f !== f) continue;
+    const v = S.s[j], c = S.coreAt.get(j);
+    const sc = v === 2 && c && !c.dead && !(c.kind === 'heart' && S.phase < 3) ? (c.kind === 'root' && E.shielded(j) ? .5 : 3) : v === 1 ? 1 : 0;
+    if (sc > bs) { bs = sc; best = j; }
+  }
+  return best;
+}
 document.querySelectorAll('.ctl').forEach(b => b.addEventListener('click', () => turn(b.dataset.turn)));
 addEventListener('keydown', e => {
   if (!$('overlay').hidden) return;
@@ -1017,7 +1333,21 @@ addEventListener('pointerup', e => {
 });
 addEventListener('pointercancel', () => { sw = null; });
 $('pz').addEventListener('click', pause);
-document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
+$('snd').addEventListener('click', toggleSound);
+document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); SND.hidden(document.hidden); });
+const firstGesture = () => { SND.start(); removeEventListener('pointerdown', firstGesture); removeEventListener('keydown', firstGesture); };
+addEventListener('pointerdown', firstGesture); addEventListener('keydown', firstGesture);
+
+// ---------- fit the cube to the space it has ----------
+// The drawn cube is about 1.5x its side wide and 1.56x tall at this camera angle, so size it from the stage box.
+function fit() {
+  const st = $('stage'), w = st.clientWidth, h = st.clientHeight;
+  if (!(w > 0 && h > 0)) return;
+  const sz = Math.max(96, Math.min(w / 1.52, h / 1.6, 360));
+  document.documentElement.style.setProperty('--S', sz.toFixed(1) + 'px');
+}
+if (typeof ResizeObserver !== 'undefined') new ResizeObserver(fit).observe($('stage'));
+addEventListener('resize', fit);
 
 // ---------- loop ----------
 let last = performance.now();
@@ -1032,28 +1362,31 @@ function frame(now) {
     if (S.visDirty) refreshFaces();
     S.dirty.forEach(render); S.dirty.clear(); S.fresh.clear();
     if (S.mode === 'roots' || (S.mode === 'heart' && S.phase === 1)) S.cores.forEach(c => { if (c.kind === 'root') render(c.i); });
+    const heard = new Set();
     for (const ev of E.drain()) {
       if (ev.type === 'msg') say(ev.html);
-      else if (ev.type === 'fx') fx(ev.i, ev.kind);
+      else if (ev.type === 'fx') { fx(ev.i, ev.kind); if (!heard.has(ev.kind)) { heard.add(ev.kind); SND.sfx(ev.kind); } }
       else if (ev.type === 'win') onWin();
       else if (ev.type === 'lose') onLose();
       else if (ev.type === 'ending') onEnding();
       else if (ev.type === 'phase') { renderAll(); setTimeout(() => { if (playing) showAlert('heart' + ev.p); }, 350); paused = true; }
     }
     if (playing) updateHud();
+    SND.setMood(playing ? (!paused && $('overlay').hidden ? 'play' : 'pause') : 'menu');
+    SND.setIntensity(playing ? E.count() / S.LOSE : 0);
   }
   requestAnimationFrame(frame);
 }
 
 // opening state: a calm cube behind the title
 S = E.start(Object.assign({}, CUBES[0], {seeds: 0}));
-buildCube(3); cubeEl.style.transform = m3d(S.M); renderAll(); refreshFaces(); E.drain(); updateHud();
+buildCube(3); cubeEl.style.transform = m3d(S.M); renderAll(); refreshFaces(); E.drain(); updateHud(); fit(); syncSound();
+$('lvl').innerHTML = `<b>${BOOK.name}</b><span>Chapter ${BOOK.num}</span>`;
 playing = false;
 requestAnimationFrame(frame);
 showTitle();
-window.__ctc = {E, state: () => S, startCube, cubeCard, turn, tap, showChapters};
+window.__ctc = {E, state: () => S, startCube, cubeCard, turn, tap, showChapters, showArchive, save: () => save};
 })();
 
 </script>
-
 </body></html>
