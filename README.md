@@ -1,6 +1,6 @@
 # Capture the Cube
 
-A puzzle game about blind spots, built for phones and browsers. It has two chapters so far: **Chapter 1: The Night Shift** and **Chapter 2: The Lower Ring**.
+A puzzle game about blind spots, built for phones and browsers. This is full game v0: six chapters, a true ending, and After hours modes to keep playing once the story is done.
 
 You're the night Watcher at Lattice Station, guarding the Cube: a block of memory that holds everything the station has recorded. Something has got inside it, and it only spreads on the sides nobody is looking at. You can see three sides at a time. Every turn shows you one side and hides another.
 
@@ -35,17 +35,37 @@ Each cube you capture recovers a fragment of the station's archive. Read in orde
 3. **Signal Lost.** The feed drops to static every few seconds. Your taps still land while the screen is dark.
 4. **Cube Two.** Two runners at once, then the finale, The Old Watcher.
 
-11 more archive fragments tell the story of the Lower Ring, and the chapter ends on a teaser for Chapter 3, Lights Out, where you only see what your light touches.
+11 more archive fragments tell the story of the Lower Ring.
+
+## Chapters 3 to 6: new ways of seeing
+
+Each later chapter changes how you see the Cube, not just how the rot behaves.
+
+- **Chapter 3: Lights Out.** 7 cubes. The power is out and you only see what a hand lamp lights. Tap a dark tile to move the light there. In the dark, the rot keeps growing slowly even on the sides you face.
+- **Chapter 4: Readings.** 5 cubes. The surface is burned out, so the rot never shows. Every tile counts its corrupted neighbors, and you work out where the rot must be. A wrong guess wakes more on a far side.
+- **Chapter 5: Afterimage.** 5 cubes on a thermal camera. Rot shows hot when it's new, or for a moment as a side turns into view, then cools and vanishes. It's still there, so you remember where.
+- **Chapter 6: All Eyes.** 5 cubes that mix everything: a late feed by lamplight, counts in the dark, a view that keeps switching, and the shared heart, whose three phases each take away a different way of seeing. It ends the story.
+
+All 58 cubes recover an archive fragment, and each chapter has its own ending.
+
+## After hours
+
+Finishing Chapter 6 opens After hours (in this test build it's open from the start).
+
+- **Endless shift:** generated cubes keep coming, each one harder and often with one of the chapters' ways of seeing, until you lose one. Your high score is how many cubes you lasted.
+- **Daily cube:** one cube a day, the same for everyone on that date. It saves your best time, your fewest taps and your streak of days in a row.
+- **Stars:** every story cube earns up to three stars for keeping the corruption low. Story chapters use stars only, no score.
+- **Hard mode:** story cubes spread faster and run sooner, with no gentler versions offered.
 
 If you lose a cube, CONTROL gives you a hint. Lose the same cube twice in a row and you can try a gentler version of it. Hints are in the pause menu too.
 
 Progress and recovered fragments are saved in your browser.
 
-This is a test build, so every chapter and part is open from the Chapters screen. To restore locked progression for release, where parts unlock as you reach them, set `DEV_UNLOCK` to `false` near the top of the game script in `index.html`.
+This is a test build, so every chapter, part and After hours mode is open from the start. To restore locked progression for release, where parts unlock as you reach them, set `DEV_UNLOCK` to `false` near the top of the game script in `index.html`.
 
 ## Music
 
-The ambient score is original and generated live in the browser with the Web Audio API, so there are no audio files. Slow pads and a low drone sit under sparse bell-like notes through delay and reverb. A heartbeat comes in as the corruption spreads, mutations get their own sting, and the chapter close resolves into a major key. Chapter 2 drops to a lower key, with a longer echo and a slow tape wobble, and the feed hisses with static when the signal drops. Sound starts after your first tap, and the mute setting is remembered.
+The ambient score is original and generated live in the browser with the Web Audio API, so there are no audio files. Slow pads and a low drone sit under sparse bell-like notes through delay and reverb. A heartbeat comes in as the corruption spreads, mutations get their own sting, and the chapter close resolves into a major key. Chapter 2 drops to a lower key, with a longer echo and a slow tape wobble, and the feed hisses with static when the signal drops. Each later chapter has its own color: Lights Out is lower and sparser, Readings brighter and busier, Afterimage drifts on a long echo, and All Eyes brings back the first key with a little of each. Sound starts after your first tap, and the mute setting is remembered.
 
 ## Running it
 
@@ -57,5 +77,5 @@ The fonts load from Google Fonts. Offline, the game still works with system font
 
 ## Files
 
-- `index.html`: the full game, Chapters 1 and 2.
+- `index.html`: the full game, all six chapters and After hours.
 - `prototype/index.html`: the original three-cube prototype, kept for reference.

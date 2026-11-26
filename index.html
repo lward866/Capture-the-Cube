@@ -249,6 +249,28 @@ h1 span { color: var(--glass); }
 .diag .g i.z { background: repeating-linear-gradient(90deg, #1a1e40 0 2px, #2e3470 2px 4px); border-color: #3a4080; }
 .archive li.ahead { display: block; font-family: var(--font-hud); font-size: .74rem; letter-spacing: .14em; text-transform: uppercase; color: var(--glass); padding-top: 6px; }
 
+
+/* chapters 3 to 6: the lamp, the sensor counts and the thermal picture */
+.tile.unlit { background: repeating-linear-gradient(90deg, #0c1030 0 2px, #141a44 2px 4px); border-color: rgba(58,64,128,.7); box-shadow: none; color: transparent; }
+.tile.unlit > * { visibility: hidden; }
+.stage.lamp .tile.lit { box-shadow: 0 0 10px rgba(255,236,170,.28); border-color: rgba(255,236,170,.55); }
+.stage.lamp .tile.lit.rot { box-shadow: 0 0 14px rgba(255,120,70,.6); }
+.tile.lit.focus::after { content: ""; position: absolute; inset: -3px; border-radius: inherit; border: 2px solid rgba(255,236,170,.85); pointer-events: none; }
+.tile.read { color: var(--glass); }
+.tile .num { font-weight: 700; font-size: calc(var(--S) / var(--n) * .34); line-height: 1; font-variant-numeric: tabular-nums; }
+.tile .num.n1 { color: #6ff6ff; } .tile .num.n2 { color: #ffd36b; } .tile .num.n3 { color: #ff9a5c; } .tile .num.n4 { color: #ff5a36; }
+.tile.rot.heat2 { filter: saturate(.75) brightness(.85); }
+.tile.rot.heat1 { filter: saturate(.45) brightness(.7) hue-rotate(-12deg); opacity: .8; }
+.stage.thermal .tile:not(.rot):not(.core):not(.unlit) { background: linear-gradient(145deg, rgba(60,40,140,.35), rgba(20,22,70,.25)); border-color: rgba(169,139,255,.4); }
+.stage.lamp .haze { opacity: .45; }
+.stage.sensor .scan, .stage.lamp:not(.lagged) .scan, .stage.thermal:not(.lagged) .scan { opacity: .35; }
+.diag .g i.l { background: rgba(255,236,170,.35); border-color: rgba(255,236,170,.8); }
+.diag .g i.a { color: var(--glass); font: 700 11px/16px var(--font-hud); text-align: center; }
+.diag .g i.y { background: repeating-linear-gradient(90deg, #1a1e40 0 2px, #2e3470 2px 4px); border: 2px dashed var(--rot); }
+.diag .g i.c { background: #8a3a3a; border-color: #b8706a; opacity: .6; }
+.stars { font-size: 1.5rem; letter-spacing: .2em; color: var(--core); text-shadow: 0 0 12px rgba(255,211,107,.6); }
+.newbest { font-family: var(--font-hud); letter-spacing: .12em; text-transform: uppercase; font-size: .85rem; color: var(--core) !important; }
+.stars i { font-style: normal; color: rgba(255,255,255,.14); text-shadow: none; }
 /* chapter 1 additions: story fragments, archive, chapter list, teaser */
 .row2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; }
 .howto { font-size: .88rem !important; color: var(--dim) !important; }
@@ -362,6 +384,19 @@ const CHAPTERS = [
   {name: 'Lead It', label: 'Fault II', N: 4, book: 2},
   {name: 'Signal Lost', label: 'Fault III', N: 5, book: 2},
   {name: 'Cube Two', label: 'Fault IV', N: 5, book: 2},
+  // Chapter 3, Lights Out: the power fails and a hand lamp is all you have
+  {name: 'Lamp', label: 'Dark I', N: 4, book: 3},
+  {name: 'Moths', label: 'Dark II', N: 5, book: 3},
+  {name: 'Last Light', label: 'Dark III', N: 5, book: 3},
+  // Chapter 4, Readings: the Cube's surface is burned out; only the sensor counts are left
+  {name: 'Readings', label: 'Sensor I', N: 4, book: 4},
+  {name: 'Edges', label: 'Sensor II', N: 5, book: 4},
+  // Chapter 5, Afterimage: a thermal camera that only sees what's fresh
+  {name: 'Afterimage', label: 'Heat I', N: 5, book: 5},
+  {name: 'Embers', label: 'Heat II', N: 5, book: 5},
+  // Chapter 6, All Eyes: every way of seeing at once
+  {name: 'Mixed Signals', label: 'Sight I', N: 5, book: 6},
+  {name: 'All Eyes', label: 'Sight II', N: 5, book: 6},
 ];
 const C = (ch, o) => Object.assign({ch, N: CHAPTERS[ch].N}, o);
 const CUBES = [
@@ -445,11 +480,64 @@ const CUBES = [
     beat: 'Two of them now, on two different paths. Break both. One at a time is fine. They don’t revive each other. They just don’t stop.'}),
   C(10, {mode: 'runner', title: 'The Old Watcher', runners: 2, hits: 5, step: .95, turn: .1, flip: true, shed: .15, seeds: 6, p: .08, q: .1, lag: 2, blackout: [9, 2.4], final: true,
     beat: 'It moves like the last person who watched it. Straight lines, sudden turns, doubling back. Everything Hale did, eleven years ago. End it.'}),
+
+  // ----- Chapter 3: Lights Out -----
+  C(11, {mode: 'purge', title: 'Lamp', seeds: 7, p: .10, light: 1.5, alert: 'light',
+    beat: 'This is Hale. The power just went, all through the Lower Ring. This lamp is all we have. You only see what it touches, and in the dark it grows, even right in front of you.'}),
+  C(11, {mode: 'purge', title: 'Sweep', seeds: 9, p: .10, light: 1.5,
+    beat: 'Don’t wait for it to show up. Sweep the light across every side, like you’re mopping a floor.'}),
+  C(11, {mode: 'purge', title: 'Narrow', seeds: 7, p: .08, light: 1.05,
+    beat: 'The battery’s going. The beam just got narrow. Take smaller steps.'}),
+  C(12, {mode: 'purge', title: 'Moth', source: true, hits: 6, dodge: 2.6, learn: true, seeds: 7, p: .11, q: .40, light: 1.5, alert: 'moth',
+    beat: 'There’s a source out there, and it hates the light. Keep the lamp on it too long and it bolts for the side you’ve watched least.'}),
+  C(12, {mode: 'roots', title: 'Dark Roots', roots: 3, p: .10, q: .32, light: 1.5,
+    beat: 'Roots, in the dark. You’ll have to find each one by lamplight, then clear around it.'}),
+  C(13, {mode: 'runner', title: 'Lantern', runners: 1, hits: 6, step: 1.0, turn: .10, shed: .25, seeds: 5, p: .09, light: 1.6, alert: 'lantern',
+    beat: 'The runner’s loose again. No delay this time, but no lights either. Keep it in your beam.'}),
+  C(13, {mode: 'runner', title: 'The Lamp Room', runners: 2, hits: 5, step: 1.05, turn: .08, shed: .2, seeds: 6, p: .09, light: 1.6, final: true,
+    beat: 'Two runners, one lamp. This is the room where I turned the lights off, eleven years ago. Let’s finish what I left.'}),
+
+  // ----- Chapter 4: Readings -----
+  C(14, {mode: 'purge', title: 'Readings', seeds: 5, p: .06, readings: true, alert: 'readings',
+    beat: 'Okafor here. The power’s back, but the Cube’s surface burned out. All we have is the sensor grid. Every tile tells you how many of its neighbors are rotten. Nothing more.'}),
+  C(14, {mode: 'purge', title: 'Counting', seeds: 8, p: .07, readings: true,
+    beat: 'A zero means everything touching it is clean. Start from the zeros and work inward.'}),
+  C(15, {mode: 'purge', title: 'Edges', seeds: 12, p: .09, readings: true,
+    beat: 'The counts reach around the edges. A number on the rim can be counting rot on a side you can’t see.'}),
+  C(15, {mode: 'roots', title: 'Buried Signal', roots: 3, p: .09, q: .30, readings: true,
+    beat: 'The roots still show. Their branches don’t. Count your way to them.'}),
+  C(15, {mode: 'purge', title: 'Loud', source: true, hits: 8, dodge: 2.6, learn: true, seeds: 9, p: .09, q: .35, readings: true, final: true,
+    beat: 'The source shows up on the grid like a shout. Everything around it is quiet. Break it.'}),
+
+  // ----- Chapter 5: Afterimage -----
+  C(16, {mode: 'purge', title: 'Afterimage', seeds: 10, p: .10, fade: 2.6, alert: 'fade',
+    beat: 'We rigged a thermal camera to the Cube. Rot shows up hot when you first see it, then it cools and disappears. It’s still there. Remember where.'}),
+  C(16, {mode: 'purge', title: 'Cooling', seeds: 14, p: .12, fade: 1.8,
+    beat: 'It cools faster now. Take one good look when a side turns in, then work from memory.'}),
+  C(16, {mode: 'roots', title: 'Cold Roots', roots: 3, p: .14, q: .42, fade: 2.0,
+    beat: 'Roots stay warm. Their branches don’t. Remember the shape before it fades.'}),
+  C(17, {mode: 'runner', title: 'Heat Trail', runners: 1, hits: 6, step: 1.0, turn: .10, shed: .30, seeds: 6, p: .10, fade: 1.8,
+    beat: 'The runner is warm, so you can always see it. What it leaves behind goes cold fast.'}),
+  C(17, {mode: 'purge', title: 'Embers', source: true, hits: 8, dodge: 2.0, learn: true, seeds: 14, p: .14, q: .50, fade: 1.6, final: true,
+    beat: 'The source runs hot. The rot around it doesn’t. Break the source and clean up what you remember.'}),
+
+  // ----- Chapter 6: All Eyes -----
+  C(18, {mode: 'purge', title: 'Late Light', seeds: 9, p: .09, lag: 1.5, light: 1.6, alert: 'mixed',
+    beat: 'Both Cubes are failing at once now. The lamp is live, but what it shows comes through the old feed, late.'}),
+  C(18, {mode: 'purge', title: 'Cold Feed', seeds: 14, p: .13, lag: 1.5, fade: 2.4,
+    beat: 'Thermal, through the late feed. You get a short, old look at each side. Make it count.'}),
+  C(18, {mode: 'purge', title: 'Counting in the Dark', seeds: 6, p: .05, readings: true, light: 2.0, darkGrow: 0,
+    beat: 'Sensor counts by lamplight. You only get the numbers your light touches.'}),
+  C(19, {mode: 'purge', title: 'Shifting', seeds: 16, p: .11, alert: 'cycle',
+    cycle: {period: 9, list: [{}, {lag: 1.5}, {light: 1.6}, {fade: 2.0}, {readings: true}]},
+    beat: 'It’s switching the way we see it, every few seconds. Clear sight, late feed, lamp, thermal, counts. Keep up.'}),
+  C(19, {mode: 'heart', title: 'All Eyes', alert: 'eyes1', roots: 3, p: .12, q: .32, wards: 20, heartHits: 7, dodge: 2.0, seeds3: 6, phaseSight: {1: {light: 1.8}, 2: {}, 3: {lag: 1.5}},
+    beat: 'Both Cubes share one heart, and we found it. Its roots are in the dark, its shell is in full light, and when it runs it runs down the old feed. Everything you’ve learned.'}),
 ];
 CUBES.forEach((c, i) => { c.idx = i; c.k = CUBES.filter((d, j) => j < i && d.ch === c.ch).length; });
 
-function create(rng = Math.random) {
-  let S = null, coreId = 0;
+function create(rngIn = Math.random) {
+  let S = null, coreId = 0, rng = rngIn;
   const pick = a => a[Math.floor(rng() * a.length)];
   const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   const corrupt = v => v === 1 || v === 2 || v === 4 || v === 5;
@@ -457,6 +545,25 @@ function create(rng = Math.random) {
   const msg = html => emit({type: 'msg', html});
   const fx = (i, kind) => emit({type: 'fx', i, kind});
   const visT = i => S.vis[S.g.tiles[i].f];
+  // ----- sight: how the Watcher sees the Cube in this cube (late feed, a lamp, a sensor grid, a thermal camera) -----
+  const d2 = (a, b) => { const p = S.g.tiles[a].pos, q = S.g.tiles[b].pos; return (p[0]-q[0])**2 + (p[1]-q[1])**2 + (p[2]-q[2])**2; };
+  const lit = i => { const L = S.sight.light; if (!L) return true; if (S.light < 0) return false; return d2(i, S.light) <= L * L + 1e-6; };
+  const seen = i => visT(i) && lit(i);
+  function initLight() {
+    let bf = 0, bz = -9; for (let f = 0; f < 6; f++) { const z = app(CAM, app(S.M, FACE_N[f]))[2]; if (z > bz) { bz = z; bf = f; } }
+    const c = FACE_N[bf].map(v => v * S.N / 2); let bi = -1, bd = 1e9;
+    S.g.tiles.forEach((t, i) => { if (t.f !== bf) return; const d = (t.pos[0]-c[0])**2 + (t.pos[1]-c[1])**2 + (t.pos[2]-c[2])**2; if (d < bd - 1e-9) { bd = d; bi = i; } });
+    S.light = bi;
+  }
+  function resolveSight() {
+    const c = S.cfg; let x = c;
+    if (c.cycle) {
+      const k = Math.floor(S.t / c.cycle.period + 1e-9) % c.cycle.list.length; x = c.cycle.list[k];
+      if (k !== S.sightK) { const first = S.sightK < 0; S.sightK = k; if (!first) emit({type: 'sight', k}); }
+    } else if (c.phaseSight) x = c.phaseSight[S.phase] || {};
+    S.sight = {lag: x.lag || 0, light: x.light || 0, fade: x.fade || 0, readings: !!x.readings, blackout: x.blackout || null};
+    if (S.sight.light && S.light < 0) initLight();
+  }
   const range = n => Array.from({length: n}, (_, i) => i);
   const sub = (a, b) => [a[0]-b[0], a[1]-b[1], a[2]-b[2]], dot = (a, b) => a[0]*b[0] + a[1]*b[1] + a[2]*b[2];
   const norm = v => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return v.map(x => Math.round(x / l)); };
@@ -471,8 +578,8 @@ function create(rng = Math.random) {
     return [best, norm([del[0] - k*nb[0], del[1] - k*nb[1], del[2] - k*nb[2]])];
   }
 
-  function setS(i, v, fresh) { if (S.s[i] !== v) { S.s[i] = v; S.dirty.add(i); if (fresh) S.fresh.add(i); } }
-  function refreshVis() { S.vis = FACE_N.map(n => app(CAM, app(S.M, n))[2] > .05); S.visDirty = true; }
+  function setS(i, v, fresh) { if (S.s[i] !== v) { if (v === 1) S.born[i] = S.t; S.s[i] = v; S.dirty.add(i); if (fresh) S.fresh.add(i); } }
+  function refreshVis() { const old = S.vis; S.vis = FACE_N.map(n => app(CAM, app(S.M, n))[2] > .05); S.vis.forEach((v, f) => { if (v && !old[f]) S.faceAt[f] = S.t; }); S.visDirty = true; }
   const hard = () => S.mode === 'seal' || (S.mode === 'heart' && S.phase === 2);
   const rotCount = () => { let n = 0; for (let i = 0; i < S.n; i++) if (S.s[i] === 1) n++; return n; };
   const count = () => { let n = 0; for (let i = 0; i < S.n; i++) if (corrupt(S.s[i])) n++; return n; };
@@ -510,10 +617,14 @@ function create(rng = Math.random) {
     S = {cfg, g, N: cfg.N, n: g.n, s: new Int8Array(g.n), M: I3(), vis: [], t: 0, acc: 0,
       cores: [], coreAt: new Map(), worm: [], wormAcc: 0, wormMoves: 0,
       wards: cfg.wards || 0, wardsMax: cfg.wards || 0, mode: cfg.mode, phase: cfg.mode === 'heart' ? 1 : 0,
-      watch: [0,0,0,0,0,0], dwell: [0,0,0,0,0,0], stats: {purged: 0, turns: 0, hits: 0, wards: 0, captured: 0},
+      watch: [0,0,0,0,0,0], dwell: [0,0,0,0,0,0], stats: {purged: 0, turns: 0, hits: 0, wards: 0, captured: 0, taps: 0},
       escapes: 0, escapeTo: [0,0,0,0,0,0], events: [], dirty: new Set(), fresh: new Set(), over: null, LOSE: 3 * cfg.N * cfg.N,
-      visDirty: true, spotted: false, regen: 0, hist: [], purgedAt: new Float64Array(g.n).fill(-1e9)};
-    refreshVis();
+      visDirty: true, spotted: false, regen: 0, hist: [], purgedAt: new Float64Array(g.n).fill(-1e9),
+      born: new Float64Array(g.n), faceAt: [0,0,0,0,0,0], light: -1, sightK: -1, sight: {}};
+    S.stats.miss = 0; S.stats.peak = 0;
+    const lags = [cfg.lag || 0, ...(cfg.cycle ? cfg.cycle.list : []).map(x => x.lag || 0), ...Object.values(cfg.phaseSight || {}).map(x => x.lag || 0)];
+    S.maxLag = Math.max(...lags);
+    refreshVis(); resolveSight();
     const N = cfg.N;
     const seedRot = k => hiddenFree().slice(0, k).forEach(i => setS(i, 1));
     if (cfg.mode === 'purge') {
@@ -561,21 +672,35 @@ function create(rng = Math.random) {
 
   // ----- the late camera feed: what the screen shows is the state from cfg.lag seconds ago -----
   function snap() {
-    if (!S.cfg.lag) return;
+    if (!S.maxLag) return;
     const h = S.hist;
     h.push({t: S.t, s: Int8Array.from(S.s), cores: S.cores.map(c => ({id: c.id, i: c.i, kind: c.kind, hp: c.hp, max: c.max, dead: c.dead, d: c.d, trail: c.trail ? c.trail.slice() : null}))});
-    while (h.length > 2 && h[1].t <= S.t - S.cfg.lag - 1) h.shift();
+    while (h.length > 2 && h[1].t <= S.t - S.maxLag - 1) h.shift();
   }
   // the frame the feed is showing right now; your own purges show up immediately
   function view() {
-    if (!S.cfg.lag) return null;
-    const want = S.t - S.cfg.lag, h = S.hist;
+    if (!S.sight.lag) return null;
+    const want = S.t - S.sight.lag, h = S.hist;
     let f = h[0];
     for (const x of h) { if (x.t <= want + 1e-9) f = x; else break; }
     const s = Int8Array.from(f.s);
     for (let i = 0; i < S.n; i++) if (s[i] === 1 && S.purgedAt[i] > f.t) s[i] = 0;
     const core = new Map(); f.cores.forEach(c => core.set(c.i, c));
     return {t: f.t, s, core, cores: f.cores};
+  }
+
+  // what the screen shows right now: the (possibly late) frame, minus what's dark, cold or hidden behind the sensor numbers
+  function display() {
+    const sg = S.sight, V = view(), base = V ? V.s : S.s, n = S.n;
+    const s = Int8Array.from(base), dark = new Uint8Array(n), num = sg.readings ? new Int8Array(n) : null, heat = sg.fade ? new Float32Array(n) : null;
+    const black = !!(sg.blackout && sg.lag && (S.t % sg.blackout[0]) >= sg.blackout[0] - sg.blackout[1]);
+    for (let i = 0; i < n; i++) {
+      if (black || (sg.light && !lit(i))) { dark[i] = 1; s[i] = 0; continue; }
+      if (num) { let k = 0; for (const j of S.g.NB[i]) if (corrupt(base[j])) k++; num[i] = k; if (s[i] === 1) s[i] = 0; }
+      if (heat && s[i] === 1) { const age = S.t - Math.max(S.born[i], S.faceAt[S.g.tiles[i].f]); if (age >= sg.fade) s[i] = 0; else heat[i] = 1 - age / sg.fade; }
+    }
+    const core = V ? V.core : S.coreAt;
+    return {s, dark, num, heat, black, core, cores: V ? V.cores : S.cores, V};
   }
 
   function runnerStep(c) {
@@ -589,7 +714,7 @@ function create(rng = Math.random) {
     c.i = to; c.d = nd; S.coreAt.set(to, c); S.s[to] = 0; setS(to, 2);
   }
 
-  function end(kind) { if (S.over) return; S.over = kind; emit({type: kind}); }
+  function end(kind) { if (S.over) return; if (kind === 'win' && S.cfg.final) kind = 'ending'; S.over = kind; emit({type: kind}); }
 
   function escape(c) {
     const hidF = range(6).filter(f => !S.vis[f]);
@@ -620,10 +745,12 @@ function create(rng = Math.random) {
   function spread() {
     const inv = S.mode === 'invert', add = [];
     for (let i = 0; i < S.n; i++) {
-      const rate = spreads(i); if (!rate) continue;
-      if (visT(i) !== inv) continue;
+      let rate = spreads(i); if (!rate) continue;
+      if (seen(i) !== inv) continue;
+      // in the dark on a side you're facing it still grows, but slowly
+      if (!inv && S.sight.light && visT(i)) rate *= S.cfg.darkGrow == null ? .3 : S.cfg.darkGrow;
       if (rng() < rate * TICK) {
-        const c = S.g.NB[i].filter(j => S.s[j] === 0 && visT(j) === inv);
+        const c = S.g.NB[i].filter(j => S.s[j] === 0 && seen(j) === inv);
         if (c.length) add.push(pick(c));
       }
     }
@@ -710,12 +837,14 @@ function create(rng = Math.random) {
       hiddenFree().slice(0, S.cfg.seeds3).forEach(i => setS(i, 1, true));
     }
     for (let i = 0; i < S.n; i++) S.dirty.add(i);
+    resolveSight();
     emit({type: 'phase', p});
   }
 
   function tick() {
     if (S.over) return;
     const cfg = S.cfg;
+    resolveSight();
     for (const c of S.cores) {
       if (c.kind === 'twin' && c.dead) {
         c.deadT += TICK;
@@ -723,7 +852,7 @@ function create(rng = Math.random) {
         continue;
       }
       if (!c.runs) continue;
-      if (visT(c.i)) { c.seen += TICK; if (c.seen >= cfg.dodge) escape(c); } else c.seen = 0;
+      if (seen(c.i)) { c.seen += TICK; if (c.seen >= cfg.dodge) escape(c); } else c.seen = 0;
     }
     spread();
     if (S.mode === 'roots' || (S.mode === 'heart' && S.phase === 1)) wither();
@@ -734,7 +863,7 @@ function create(rng = Math.random) {
       captureCheck();
     }
     if (S.mode === 'seal' && !S.over && rotCount() === 0) end('win');
-    if (!S.over && count() >= S.LOSE) end('lose');
+    if (!S.over) { const k = count(); if (k > S.stats.peak) S.stats.peak = k; if (k >= S.LOSE) end('lose'); }
   }
 
   function update(dt) {
@@ -747,10 +876,15 @@ function create(rng = Math.random) {
   }
 
   function turn(dir) {
+    const Mo = S.M;
     S.M = mul(TURN_R[dir], S.M).map(r => r.map(v => Math.round(v)));
     refreshVis(); S.stats.turns++;
+    // the lamp stays where it was on the screen, so it lands on whatever tile turned into that spot
+    if (S.light >= 0) { const w = app(Mo, S.g.tiles[S.light].pos); let bj = S.light, bd = 1e9;
+      S.g.tiles.forEach((t, j) => { const q = app(S.M, t.pos), d = (q[0]-w[0])**2 + (q[1]-w[1])**2 + (q[2]-w[2])**2; if (d < bd) { bd = d; bj = j; } }); S.light = bj; }
+    const sg = S.sight, plain = !sg.lag && !sg.light && !sg.readings && !sg.fade;
     const run = S.cores.find(c => c.runs && !c.dead && visT(c.i));
-    if (run && !S.cfg.lag) { msg(S.spotted ? '<b>Found it again.</b> Hit it!' : `<b>There’s ${run.kind === 'twin' ? 'a twin' : run.kind === 'heart' ? 'the heart' : 'the source'}.</b> Tap it before it slips away.`); S.spotted = true; }
+    if (run && plain) { msg(S.spotted ? '<b>Found it again.</b> Hit it!' : `<b>There’s ${run.kind === 'twin' ? 'a twin' : run.kind === 'heart' ? 'the heart' : 'the source'}.</b> Tap it before it slips away.`); S.spotted = true; }
     else if (S.mode === 'worm' && visT(S.worm[0])) msg('You’re watching its <b>head</b>. It’s frozen while you look.');
   }
 
@@ -789,15 +923,23 @@ function create(rng = Math.random) {
     end(c.kind === 'heart' ? 'ending' : 'win');
   }
 
+  function miss(i) {
+    S.stats.miss++; fx(i, 'deny');
+    const h = hiddenFree()[0]; if (h != null) setS(h, 1, true);
+    msg('Nothing there. The miss <b>woke one more</b> on a far side.');
+  }
   function tap(i) {
     if (!S || S.over || !visT(i)) return;
+    S.stats.taps++;
+    // with a lamp, a tap in the dark only moves the light there
+    if (S.sight.light) { const was = lit(i); S.light = i; if (!was) { emit({type: 'light', i}); return; } }
     const v = S.s[i];
     if (v === 1) {
       if (hard()) { fx(i, 'deny'); msg('It’s hardened. <b>Wall it in</b> with wards on clean tiles.'); return; }
       setS(i, 0); S.stats.purged++; fx(i, 'zap'); S.purgedAt[i] = S.t;
       if ((S.mode === 'purge' && !S.cores.length) || S.mode === 'invert') { if (rotCount() === 0) end('win'); }
     } else if (v === 0) {
-      if (!hard()) return;
+      if (!hard()) { if (S.sight.readings) miss(i); return; }
       if (S.wards <= 0) { fx(i, 'deny'); msg('No wards left. Tap a ward to <b>pick it back up</b>.'); return; }
       setS(i, 3); S.wards--; S.stats.wards++; fx(i, 'ward');
       captureCheck();
@@ -807,7 +949,7 @@ function create(rng = Math.random) {
     else if (v === 4 || v === 5) { fx(i, 'deny'); msg('You can’t cut it. <b>Trap its head</b> so it has nowhere to go.'); }
   }
 
-  return {start, update, tap, turn, view, ahead, state: () => S, reach, room, count, rotCount, groups, visT, hard, shielded, drain() { const e = S.events; S.events = []; return e; }};
+  return {start, update, tap, turn, view, display, ahead, lit, seen, sight: () => S.sight, setRng(f) { rng = f; }, state: () => S, reach, room, count, rotCount, groups, visT, hard, shielded, drain() { const e = S.events; S.events = []; return e; }};
 }
 
 return {create, geo, CHAPTERS, CUBES, FACE_N, CAM, TURN_R, app, mul, I3, TICK};
@@ -820,8 +962,12 @@ if (typeof module !== 'undefined') module.exports = CTC;
 // slow pads in D minor, a low drone, sparse glassy plucks through delay and reverb,
 // and a heartbeat that rises with the corruption. Chapter close resolves to D major.
 // Chapter 2 drops the key to B minor, stretches the echo, and puts a slow tape wobble on everything, like a late, worn feed.
+// Each later chapter gets its own color: Lights Out is lower, sparser and darker; Readings is brighter and busier;
+// Afterimage drifts with a long echo; All Eyes brings the first chapter's key back with a little of every color.
 const SND = (() => {
   const AC = typeof window !== 'undefined' && (window.AudioContext || window.webkitAudioContext);
+  const BOOK = {1: {tr: 0, wob: 0, dly: 3, dens: 1, pad: 0}, 2: {tr: -3, wob: 11, dly: 4, dens: .8, pad: 0}, 3: {tr: -5, wob: 0, dly: 3, dens: .55, pad: -180},
+    4: {tr: 2, wob: 0, dly: 2, dens: 1.15, pad: 120}, 5: {tr: -1, wob: 6, dly: 5, dens: .7, pad: -60}, 6: {tr: 0, wob: 4, dly: 3, dens: 1.1, pad: 60}};
   let ctx = null, master, music, sfxBus, padF, padG, droneG, pluckG, revIn, dlyIn, dly, wob, book = 1, tr = 0;
   let muted = false, started = false, intensity = 0, target = 0, mood = 'menu', nextT = 0, step = 0, chordI = 0, walk = 5, timer = null, closing = false;
   const BPM = 66, E8 = 60 / BPM / 2, BAR = 16;
@@ -847,8 +993,8 @@ const SND = (() => {
     const rev = ctx.createConvolver(); rev.buffer = impulse(3.8, 2.6);
     const revOut = ctx.createGain(); revOut.gain.value = .55; rev.connect(revOut); revOut.connect(master);
     revIn = ctx.createGain(); revIn.connect(rev);
-    dly = ctx.createDelay(2); dly.delayTime.value = E8 * (book === 2 ? 4 : 3);
-    const wl = ctx.createOscillator(); wl.frequency.value = .23; wob = ctx.createGain(); wob.gain.value = book === 2 ? 11 : 0; wl.connect(wob); wl.start();
+    dly = ctx.createDelay(2); dly.delayTime.value = E8 * BOOK[book].dly;
+    const wl = ctx.createOscillator(); wl.frequency.value = .23; wob = ctx.createGain(); wob.gain.value = BOOK[book].wob; wl.connect(wob); wl.start();
     const fb = ctx.createGain(); fb.gain.value = .38;
     const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2200;
     dly.connect(lp); lp.connect(fb); fb.connect(dly);
@@ -904,7 +1050,7 @@ const SND = (() => {
     const prog = closing ? MAJOR : MINOR, sc = closing ? SC_MAJ : SC_MIN;
     if (s % BAR === 0) { pad(prog[chordI % prog.length], t, BAR * E8); chordI++; }
     const play = mood === 'play';
-    let dens = (closing ? .5 : mood === 'pause' ? .05 : .13 + intensity * .32) * (book === 2 && !closing ? .8 : 1);
+    let dens = (closing ? .5 : mood === 'pause' ? .05 : .13 + intensity * .32) * (closing ? 1 : BOOK[book].dens);
     if (s % 2) dens *= .5;
     if (rnd() < dens) {
       const moves = [-2, -1, -1, 0, 1, 1, 2];
@@ -924,7 +1070,7 @@ const SND = (() => {
     const now = ctx.currentTime;
     if (nextT < now) nextT = now + .05;
     while (nextT < now + .4) { schedule(step, nextT); nextT += E8; step++; }
-    padF.frequency.setTargetAtTime((closing ? 900 : 480) + intensity * 1200, now, 1.2);
+    padF.frequency.setTargetAtTime(Math.max(200, (closing ? 900 : 480 + BOOK[book].pad) + intensity * 1200), now, 1.2);
     timer = setTimeout(tick, 100);
   }
   const ramp = (p, v, tc) => { if (ctx) p.setTargetAtTime(v, ctx.currentTime, tc || .4); };
@@ -954,9 +1100,9 @@ const SND = (() => {
     hidden(h) { if (!ctx || muted) return; try { h ? ctx.suspend() : (ctx.resume(), loop()); } catch (e) {} },
     chapter(on) { closing = !!on; if (on) { chordI = 0; walk = 3; } },
     setBook(b) {
-      b = b === 2 ? 2 : 1; if (b === book && !closing) return;
-      book = b; tr = b === 2 ? -3 : 0; closing = false;
-      if (ctx) { ramp(wob.gain, b === 2 ? 11 : 0, 1); ramp(dly.delayTime, E8 * (b === 2 ? 4 : 3), .5); }
+      b = Math.max(1, Math.min(6, Math.round(+b) || 1)); if (b === book && !closing) return;
+      book = b; tr = BOOK[b].tr; closing = false;
+      if (ctx) { ramp(wob.gain, BOOK[b].wob, 1); ramp(dly.delayTime, E8 * BOOK[b].dly, .5); }
     },
     sfx(kind) {
       if (!ctx || muted || ctx.state !== 'running') return;
@@ -970,6 +1116,7 @@ const SND = (() => {
         else if (kind === 'deny') { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'triangle'; o.frequency.value = 110; g.gain.setValueAtTime(.08, t); g.gain.exponentialRampToValueAtTime(.001, t + .15); o.connect(g); g.connect(sfxBus); o.start(t); o.stop(t + .2); }
         else if (kind === 'turn') noise(t, .32, 380, 1500, .035);
         else if (kind === 'static') noise(t, .5, 2500, 900, .05);
+        else if (kind === 'lamp') noise(t, .06, 4200, 3000, .035);
       } catch (e) {}
     },
     mutation() {
@@ -1010,9 +1157,26 @@ const BOOKS = [
   {num: 1, name: 'The Night Shift', sight: 'It grows where you aren’t looking.', intro: INTRO},
   {num: 2, name: 'The Lower Ring', sight: 'Its only camera runs two seconds late.', intro: [
     'Under Lattice Station, in a bay nobody has opened in eleven years, <b>Cube Two</b> is awake.',
-    'There’s one camera on it, and the signal takes the long way up. <b>Everything you see already happened.</b> Aim at where things are, not where they look.']},
+    'There’s one camera on it, and the signal takes the long way up. <b>Everything you see already happened.</b> Aim at where things are, not where they look.'],
+    teaser: 'Under the station, Cube Two is awake. Its only camera runs two seconds late, so you’ll be fighting what was already there.'},
+  {num: 3, name: 'Lights Out', sight: 'You only see what your light touches.', intro: [
+    'The moment the feed caught up, the power in the Lower Ring went out. Hale found a hand lamp in the old bay. It throws a small circle of light.',
+    'You only see what the lamp touches. <b>Tap a dark tile to move the light there.</b> In the dark the rot keeps growing, slowly, even on the sides you face.'],
+    teaser: 'The Lower Ring is losing power. Soon the only tiles you’ll see are the ones your light touches.'},
+  {num: 4, name: 'Readings', sight: 'You see the counts around it, never the rot.', intro: [
+    'The power came back with a surge that burned out the Cube’s surface. The rot is still in there, but nothing shows it.',
+    'All that works is the sensor grid. <b>Every tile counts its corrupted neighbors.</b> Work out where the rot must be and tap it. A wrong guess wakes more on a far side.'],
+    teaser: 'The surge burned out the Cube’s surface. All that’s left is a sensor grid that counts what it can’t see.'},
+  {num: 5, name: 'Afterimage', sight: 'It only shows while it’s fresh.', intro: [
+    'The grid went quiet, but a probe under the station kept warming up. Okafor bolted a thermal camera over the Cube.',
+    'Rot shows up hot when it’s new, or for a moment when a side turns into view. <b>Then it cools and disappears.</b> It’s still there. Remember where.'],
+    teaser: 'Okafor is rigging a thermal camera. It sees rot while it’s fresh. Old rot goes cold and vanishes.'},
+  {num: 6, name: 'All Eyes', sight: 'Every way of seeing, at once.', intro: [
+    'Both Cubes are feeding one heart, and it knows every way you’ve learned to look: late, by lamplight, by the numbers, by heat.',
+    'This time you aren’t alone. Everyone who ever watched the Cube is back on shift. <b>Use every eye you have.</b>'],
+    teaser: 'Everyone who ever watched the Cube is back on shift. The heart will use every blind spot you have.'},
 ];
-const LATER = [{num: 3, name: 'Lights Out', sight: 'You only see what your light touches.'}];
+const LATER = [];
 const bookOf = i => CHAPTERS[CUBES[i].ch].book || 1;
 const bookIdx = b => CUBES.filter(c => (CHAPTERS[c.ch].book || 1) === b).map(c => c.idx);
 const posIn = i => { const l = bookIdx(bookOf(i)); return [l.indexOf(i) + 1, l.length]; };
@@ -1056,6 +1220,32 @@ const FRAGS = [
   ['Director’s order · eleven years ago', 'Bay two goes dark tonight. Lights off, door sealed, feed left running. Nobody watches it.'],
   ['Engineer Okafor', 'It isn’t copying us anymore. It’s copying him. Hale was the last one to watch it, so it moves the way he did.'],
   ['Recovered from Cube Two', 'A note in Hale’s handwriting, scanned in the night they sealed the bay: “If anyone ever wakes it, keep the lights on.”'],
+  // Chapter 3: Lights Out
+  ['Lower Ring · power log', 'Main breaker tripped at 02:14. Backup generator: not found. It was sold for parts nine years ago.'],
+  ['Hale · voice note', 'I used to sweep the Cube like this every night. Left to right, top to bottom. It learned the order.'],
+  ['Ticket 4410 · reopened', 'Battery for the bay two hand lamp: low. Status: open.'],
+  ['Engineer Okafor', 'The source hates the light because light means someone is paying attention. That’s all it has ever run from.'],
+  ['Hale · old shift log', 'Night 112. Found the roots by feel more than sight. You learn the shape of a thing you watch long enough.'],
+  ['Hale · voice note', 'I didn’t turn the lights off because I was tired. I turned them off because I didn’t want to see how much it had grown.'],
+  ['Recovered from the lamp room', 'A light switch, taped down in the off position. On the tape, in Hale’s writing: “Not my problem anymore.”'],
+  // Chapter 4: Readings
+  ['Surge report', 'When the power came back, it came back all at once. Cube surface: burned out. Sensor grid: working.'],
+  ['Engineer Okafor', 'The grid can’t see rot. It only counts what’s next to each tile. Like reading a room by who’s standing near whom.'],
+  ['Watcher Ines · letter', 'Okafor wrote to me. I told him the Cube felt warm on the sides I wasn’t facing. He’s the first person who believed me.'],
+  ['Engineer Okafor', 'Every count you get right is a tile you never have to look at. You don’t need to see everything if you understand the shape.'],
+  ['Sensor anomaly', 'Grid reads zero across both Cubes. A heat probe under the station reads 41 degrees and rising. Location: between the bays.'],
+  // Chapter 5: Afterimage
+  ['Engineer Okafor', 'Thermal sees what’s new. Old rot is the same temperature as everything else. It’s been hiding in plain sight by being old.'],
+  ['Watcher Ines · back on shift', 'I came back. Somebody has to remember where it was after it goes cold. I’m good at remembering.'],
+  ['Archive note', 'Most records in the Cube were written once and never read again. To a thermal camera they all look the same: cold.'],
+  ['Teo · message to Ines', 'Heard you’re back. I left after the heart. Tell the new Watcher I said don’t turn left first.'],
+  ['Thermal trace', 'One warm point, dead center between the two bays. Both Cubes are feeding it. Both Cubes are fed by it.'],
+  // Chapter 6: All Eyes
+  ['Station roster · revised', 'Night shift: Hale on the lamp, Okafor on the sensors, Ines on the thermal camera, the new Watcher on the Cube. First full roster in eleven years.'],
+  ['Hale · voice note', 'The feed is still late. I think it always will be. I’ve stopped minding. Late is better than never looking.'],
+  ['Engineer Okafor', 'Every way of seeing has a blind spot. The lamp is narrow, the feed is late, the grid only counts, the camera forgets. Together they almost cover it.'],
+  ['Watcher Ines', 'It keeps switching how we see it, looking for the one way we can’t. It hasn’t found one. There are too many of us now.'],
+  ['Recovered from the shared heart', 'The last record in the heart is a duty roster, blank, with six columns. One for each side.'],
 ];
 // Gentle hints from CONTROL, shown when a cube is lost and in the pause menu.
 const HINTS = {
@@ -1072,8 +1262,17 @@ const HINTS = {
   runner: ['It moves one tile per beat. Count how many beats fit in the delay, and tap that many tiles ahead of it.', 'Its faint trail shows which way it’s heading. It goes straight over the edges onto the next side.'],
   blackout: ['The blackouts come on a rhythm. Notice where things are just before the feed drops.', 'You can still tap in the dark. A tap on the right tile still lands.'],
   echoes: ['They don’t revive each other. Pick one and stay on it until it’s down.', 'Keep an eye on the corruption meter. If it gets close, purge for a bit, then go back to hunting.'],
+  light: ['Sweep the lamp across each side in big steps before you turn. Rot in the dark keeps growing.', 'When you turn, the lamp stays in the same spot on the screen. Start each new view from there.'],
+  moth: ['Light it and hit it right away. It only runs after it has been in your light for a while.', 'It runs to the side you’ve watched least. Turn there early and sweep for it.'],
+  lantern: ['Put the light where it’s going, not where it is, then tap it as it walks in.', 'It goes straight over the edges. A lamp near an edge covers two sides at once.'],
+  readings: ['A 0 means all four of its neighbors are clean. Start from the zeros and work inward.', 'If a tile reads 1 and only one of its neighbors could still be rot, that one is rot.'],
+  fade: ['Each side shows its rot for a moment when it turns into view. Tap from that picture.', 'Turn less. Clear a whole view from memory before you move on.'],
+  mixed: ['Take it one view at a time. Light a patch, give the feed a moment, then purge.', 'The lamp and your own purges are live. Only what the lamp shows you is late.'],
+  cycle: ['Clear as much as you can while the view is clear. The other views are slower.', 'When the counts come up, start from the zeros.'],
+  eyes: ['Roots in the dark, then the seal in full light, then the chase down the late feed.', 'In the chase, tap where it’s going. The feed is late.'],
 };
-const hintKey = cfg => cfg.lag ? (cfg.mode === 'runner' ? (cfg.runners > 1 ? 'echoes' : cfg.blackout ? 'blackout' : 'runner') : cfg.source ? 'ghost' : cfg.blackout ? 'blackout' : cfg.mode === 'purge' ? 'lag' : cfg.mode)
+const hintKey = cfg => cfg.cycle ? 'cycle' : cfg.phaseSight ? 'eyes' : cfg.light && cfg.lag ? 'mixed' : cfg.readings ? 'readings' : cfg.fade ? 'fade'
+  : cfg.light ? (cfg.mode === 'runner' ? 'lantern' : cfg.source ? 'moth' : 'light') : cfg.lag ? (cfg.mode === 'runner' ? (cfg.runners > 1 ? 'echoes' : cfg.blackout ? 'blackout' : 'runner') : cfg.source ? 'ghost' : cfg.blackout ? 'blackout' : cfg.mode === 'purge' ? 'lag' : cfg.mode)
   : cfg.mode === 'purge' && !cfg.source ? 'spread' : cfg.mode;
 const PARTNUM = ['P', 'I', 'II', 'III', 'IV', 'V', 'VI'];
 // A slower, kinder version of a cube, offered after two losses in a row.
@@ -1128,6 +1327,67 @@ const MUT = {
     changed: 'It split into <b>two runners</b> on two different paths.',
     todo: 'Break both. They don’t bring each other back, so take them one at a time.',
     diag: [['qQ..x'], ['x..Qq']], cap: 'Two paths, two delays to lead.'},
+  light: {num: 'Dark I', name: 'Lights Out', h2: 'The lights are <em>out</em>', det: true,
+    changed: 'The power failed. You only see the tiles your <b>lamp</b> touches. In the dark the rot keeps growing, slowly, even on the sides you face.',
+    todo: 'Tap a dark tile to move the light there. Tap rot inside the light to purge it. When you turn the Cube, the lamp stays where it is on the screen.',
+    diag: [['zzzz', 'zllz', 'zlrz'], ['zzzz', 'zzll', 'zzlr']], cap: 'Move the light, then purge what it shows.'},
+  moth: {num: 'Dark II', name: 'Moth',
+    changed: 'There’s a source, and it <b>hates the light</b>. Keep it lit too long and it runs to the side you’ve watched least.',
+    todo: 'Sweep until it shows, then hit it fast. It only counts the time it spends in your light.',
+    diag: [['zlz', 'ltl', 'zlz']], cap: 'Lit means seen.'},
+  lantern: {num: 'Dark III', name: 'Lantern',
+    changed: 'The <b>runner</b> is back. No delay this time, but you only see it inside the lamp.',
+    todo: 'Put the light ahead of it and tap it as it walks in. It moves one tile per beat in straight lines, over the edges.',
+    diag: [['zqQlz']], cap: 'Light the tile it’s heading for.'},
+  readings: {num: 'Sensor I', name: 'Readings', h2: 'The display is <em>gone</em>', det: true,
+    changed: 'The rot is <b>invisible</b>. Every tile shows how many of its four neighbors are corrupted, counting across the edges.',
+    todo: 'Work out which tiles must be rot and tap them. A wrong tap wakes one more on a side you can’t see.',
+    diag: [['.a.', 'aya', '.a.']], cap: 'Four ones around a blank: the rot is in the middle.'},
+  fade: {num: 'Heat I', name: 'Afterimage', h2: 'It’s going <em>cold</em>', det: true,
+    changed: 'You’re seeing heat now. Rot shows <b>hot</b> when a side turns into view or when it first appears. Then it cools and <b>disappears</b>.',
+    todo: 'Look as each side turns in, remember where the rot was, and tap it after it fades. It’s still there.',
+    diag: [['.r.', 'rr.'], ['.c.', 'cc.'], ['...', '...']], cap: 'Hot, cooling, gone. Still there.'},
+  mixed: {num: 'Sight I', name: 'Mixed Signals', h2: 'Two eyes at <em>once</em>', det: true,
+    changed: 'The lamp is back, but what it shows comes up the <b>late feed</b>.',
+    todo: 'Move the light, give the feed a moment to catch up, then purge. Your purges still show right away.',
+    diag: [['zzll', 'zlrl']], cap: 'Lit, but late.'},
+  cycle: {num: 'Sight II', name: 'Shifting', h2: 'It keeps <em>switching</em>', det: true,
+    changed: 'Every few seconds it switches how you see the Cube: clear, late, lamp, thermal, then counts.',
+    todo: 'Purge it all. The badge on the screen always says which view you have.',
+    diag: [['.r..'], ['zlrz'], ['.a.a']], cap: 'Same rot, different eyes.'},
+  eyes1: {num: 'Sight II', name: 'All Eyes', h2: 'The shared <em>heart</em>',
+    changed: 'The heart that feeds both Cubes sleeps under three roots, <b>in the dark</b>.',
+    todo: 'Find its roots by lamplight, expose each one, and break it.',
+    diag: [['zlz', 'lkl', 'zlz']], cap: 'Phase 1 of 3: by lamplight.'},
+  eyes2: {num: 'The heart is mutating', name: 'Hardened Heart',
+    changed: 'With its roots gone, the lights came on, and it <b>hardened</b> itself and everything around it.',
+    todo: 'Seal the cluster that holds the heart. Your wards are back.',
+    diag: [['.ww.', 'wtRw', '.ww.']], cap: 'Phase 2 of 3: in full light.'},
+  eyes3: {num: 'The heart is mutating', name: 'Bare Heart',
+    changed: 'The shell broke, and the heart ran down the old cable. You’re seeing it on the <b>late feed</b> now.',
+    todo: () => `Hit it ${CUBES.find(c => c.phaseSight).heartHits} times. It runs to the side you’ve watched least, and the feed is late, so tap where it is now.`,
+    diag: [['.r.', 'rtr', '.r.']], cap: 'Phase 3 of 3. Finish it.'},
+};
+const SIGHTNAME = sg => sg.light && sg.lag ? 'lamp on the late feed' : sg.readings && sg.light ? 'counts by lamplight' : sg.lag && sg.fade ? 'thermal on the late feed'
+  : sg.lag ? 'late feed' : sg.light ? 'lamp' : sg.fade ? 'thermal' : sg.readings ? 'sensor counts' : 'clear view';
+const ENDS = {
+  3: {eye: 'Chapter 3 complete · 03:31', h: 'The lights <em>came back</em>', say: '<b>The lights are back.</b>', lines: [
+    'The second runner stopped in the lamp’s circle and went out like a match. A second later every light in the Lower Ring came on at once.',
+    'Hale peeled the tape off the old switch and didn’t say anything for a long time.'],
+    control: 'You can’t light everything, Watcher. Nobody can. You kept moving the light anyway.'},
+  4: {eye: 'Chapter 4 complete · 04:47', h: 'All <em>zeros</em>', say: '<b>The grid reads zero.</b>', lines: [
+    'The loud source went quiet, and the whole grid read zero for the first time since anyone started counting.',
+    'Then a heat probe under the station started to climb.'],
+    control: 'You didn’t need to see it, Watcher. You only needed to understand it.'},
+  5: {eye: 'Chapter 5 complete · 05:29', h: 'One warm <em>point</em>', say: '<b>It went cold.</b>', lines: [
+    'The embers cooled to nothing. On the thermal screen both Cubes went dark, except for one warm point between the bays.',
+    'Both Cubes have been feeding the same heart. It’s the oldest thing in the station, and nobody has ever looked at it.'],
+    control: 'You remembered what you couldn’t see anymore, Watcher. That’s most of the job.'},
+  6: {eye: 'Chapter 6 complete · 06:00 · morning', h: 'Every side <em>watched</em>', say: '<b>The shared heart is broken.</b>', lines: [
+    'The shared heart came apart, and there was nothing behind it but records nobody had read, rooms nobody had checked, and a duty roster with one name on it.',
+    'Hale took the lamp. Okafor took the sensor grid. Ines took the thermal camera. Teo came back for the late feed. You took the Cube.',
+    'It has six sides, and for the first time since the station was built, nobody is watching it alone.'],
+    control: 'You can’t see every side alone, Watcher. Nobody ever could. The job was never to see everything. It was to make sure someone does.'},
 };
 const ENDING2 = [
   'The two echoes met in the middle of Cube Two and stopped. For a moment the feed caught up, and you saw the Cube as it really was: clean.',
@@ -1195,33 +1455,41 @@ const fmt = s => `${Math.floor(s / 60)}:${(s % 60).toFixed(1).padStart(4, '0')}`
 const say = html => { $('status').innerHTML = html; };
 const cfgOf = i => CUBES[i];
 
-// In Chapter 2 the screen shows the late feed (FV), not the live state. During a blackout it shows nothing.
-let FV = null, dark = false, trail = new Set();
-const lagOn = () => S && S.cfg.lag && !S.over;
+// From Chapter 2 on, the screen shows what the current way of seeing allows (E.display()), not the live state:
+// the late feed (FV), the lamp's circle, the sensor counts or the thermal picture. During a blackout it shows nothing.
+let DV = null, FV = null, dark = false, trail = new Set();
+const sightOn = () => { if (!S || S.over) return false; const g = E.sight(); return !!(g.lag || g.light || g.fade || g.readings); };
+const lagOn = () => sightOn() && !!E.sight().lag;
 function feedFrame() {
-  FV = lagOn() ? E.view() : null;
-  const b = S && S.cfg.blackout;
-  dark = !!(b && lagOn() && (S.t % b[0]) >= b[0] - b[1]);
+  DV = sightOn() ? E.display() : null;
+  FV = DV && DV.V ? DV.V : null;
+  dark = !!(DV && DV.black);
   trail = new Set(); if (FV) FV.cores.forEach(c => c.trail && c.trail.forEach(j => trail.add(j)));
 }
 function render(i) {
   const b = tileEls[i];
-  const st = FV ? FV.s : S.s, v = dark ? 0 : st[i], c = FV ? FV.core.get(i) : S.coreAt.get(i);
+  const st = DV ? DV.s : S.s, v = st[i], c = DV ? DV.core.get(i) : S.coreAt.get(i);
+  const unlit = !!(DV && DV.dark[i] && !dark), g = DV ? E.sight() : null;
   const shieldedV = j => FV ? S.g.NB[j].some(x => FV.s[x] === 1 || FV.s[x] === 2) : E.shielded(j);
   let cls = 'tile', k = '', label = 'Clean tile';
-  if (v === 1) { cls += E.hard() ? ' rot hard' : ' rot'; if (!FV && S.fresh.has(i)) cls += ' new'; label = E.hard() ? 'Hardened corrupted tile' : 'Corrupted tile'; }
+  if (unlit) { cls += ' unlit'; label = 'Dark tile, tap to move the lamp here'; }
+  else if (v === 1) { cls += E.hard() ? ' rot hard' : ' rot'; if (!DV && S.fresh.has(i)) cls += ' new';
+    if (DV && DV.heat) { const h = DV.heat[i]; cls += h > .66 ? ' heat3' : h > .33 ? ' heat2' : ' heat1'; }
+    label = E.hard() ? 'Hardened corrupted tile' : 'Corrupted tile'; }
   else if (v === 2 && c) {
     cls += ' core ' + c.kind;
-    if (c.kind === 'runner') { const live = S.cores.find(x => x.id === c.id), hp = live ? live.hp : 0; k = 'hp' + hp + '/' + c.max; label = `Runner as the feed shows it, ${hp} hits left`; }
+    if (c.kind === 'runner') { const live = S.cores.find(x => x.id === c.id), hp = live ? live.hp : 0; k = 'hp' + hp + '/' + c.max; label = `${FV ? "Runner as the feed shows it" : "Runner"}, ${hp} hits left`; }
     else if (c.kind === 'root') { const sh = shieldedV(i); if (sh) cls += ' shield'; k = 'root'; label = sh ? 'Shielded root' : 'Exposed root, tap to break'; }
     else if (c.kind === 'heart' && S.phase < 3) { cls += ' sleeping'; k = 'sleep'; label = 'The heart, protected'; }
     else if (c.dead) { cls += ' dead'; k = 'dead'; label = 'Broken twin'; }
     else { k = 'hp' + c.hp + '/' + c.max; label = `${c.kind === 'twin' ? 'Twin' : c.kind === 'heart' ? 'Heart' : 'Source'}, ${c.hp} hits left`; }
   }
   else if (v === 0 && !dark && trail.has(i)) cls += ' trail';
+  else if (v === 0 && DV && DV.num) { const n = DV.num[i]; cls += ' read'; k = 'n' + n; label = `Sensor reads ${n}`; }
   else if (v === 3) { cls += ' ward'; k = 'ward'; label = 'Ward, tap to pick up'; }
   else if (v === 4) { cls += ' worm'; label = 'Worm body'; }
   else if (v === 5) { cls += ' worm head'; k = 'eye'; label = 'Worm head'; }
+  if (g && g.light && !unlit && !dark) { cls += ' lit'; if (S.light === i) cls += ' focus'; }
   if (b._c !== cls) { b._c = cls; b.className = cls; }
   if (b.dataset.k !== k) {
     b.dataset.k = k;
@@ -1229,6 +1497,7 @@ function render(i) {
     if (k === 'root') b.innerHTML = svg('root');
     else if (k === 'ward') b.innerHTML = svg('ward');
     else if (k === 'eye') b.innerHTML = svg('eye');
+    else if (/^n[1-4]$/.test(k)) b.innerHTML = `<span class="num ${k}">${k[1]}</span>`;
     else if (k.startsWith('hp')) { const h = hpOf(); b.innerHTML = h.max <= 6 ? `<div class="pips">${Array.from({length: h.max}, (_, n) => `<i class="${n < h.hp ? 'on' : ''}"></i>`).join('')}</div>` : `<span class="hp">${h.hp}</span>`; }
     else b.innerHTML = '';
   }
@@ -1290,29 +1559,52 @@ function updateHud() {
 }
 
 // ---------- flow ----------
+// Hard mode: the same story cubes, faster and meaner, with no gentler versions.
+const harden = cfg => { const o = Object.assign({}, cfg, {hardMode: true});
+  const f = cfg.final ? .5 : 1;  // a chapter's last cube is already the hardest, so it gets half the push
+  o.p = cfg.p * (1 + .15 * f); if (cfg.q) o.q = cfg.q * (1 + .12 * f); if (cfg.dodge) o.dodge = cfg.dodge * (1 - .1 * f); if (cfg.step) o.step = cfg.step * (1 - .08 * f);
+  if (cfg.window) o.window = cfg.window * .9; if (cfg.fade) o.fade = cfg.fade * .85;
+  if (cfg.seeds) o.seeds = Math.round(cfg.seeds * 1.1); if (cfg.hits && cfg.hits < 7 && !cfg.final) o.hits = cfg.hits + 1; return o; };
+// Up to three stars per cube, for keeping the corruption low.
+const starOf = St => { const r = St.stats.peak / St.LOSE; let n = r <= .3 ? 3 : r <= .55 ? 2 : 1; if (St.cfg.eased) n = Math.min(n, 2); return n; };
+const starHtml = n => `<div class="stars" role="img" aria-label="${n} of 3 stars">${'★'.repeat(n)}<i>${'★'.repeat(3 - n)}</i></div>`;
+function mulberry(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+let run = null;  // an after-hours run: {type: 'endless', k, cleared, t} or {type: 'daily', key}
 function startCube(i, eased) {
+  run = null;
   cur = i; save.cur = i; save.max = Math.max(save.max, i); persist();
-  const cfg = eased ? ease(cfgOf(i)) : cfgOf(i);
+  let cfg = eased ? ease(cfgOf(i)) : cfgOf(i);
+  if (save.hard) cfg = harden(cfg);
+  alerted = !cfg.alert || alertSeen.has(i); alertSeen.add(i);
+  if (!runStats || runStats.book !== bookOf(i)) runStats = {book: bookOf(i), t: 0, cubes: 0, purged: 0};
+  startCfg(cfg, `<b>${CHAPTERS[cfg.ch].name}</b><span>Ch ${bookOf(i)} · ${cubeOf(i)}${cfg.eased ? ' · gentle' : ''}${cfg.hardMode ? ' · hard' : ''}</span>`, bookOf(i));
+}
+function startCfg(cfg, lvl, book) {
+  E.setRng(cfg.seed ? mulberry(cfg.seed) : Math.random);
   buildCube(cfg.N);
   S = E.start(cfg);
   cubeEl.style.transform = m3d(S.M);
-  turning = null; alerted = !cfg.alert || alertSeen.has(i); alertSeen.add(i);
+  turning = null;
   $('stage').classList.toggle('inverted', cfg.mode === 'invert');
-  $('lvl').innerHTML = `<b>${CHAPTERS[cfg.ch].name}</b><span>Ch ${bookOf(i)} · ${cubeOf(i)}${cfg.eased ? ' · gentle' : ''}</span>`;
-  SND.setBook(bookOf(i));
-  $('stage').classList.toggle('feed', !!cfg.lag); $('stage').classList.remove('dark'); lastFeed = '';
-  if (!runStats || runStats.book !== bookOf(i)) runStats = {book: bookOf(i), t: 0, cubes: 0, purged: 0};
+  $('lvl').innerHTML = lvl;
+  SND.setBook(book);
+  $('stage').classList.remove('dark'); lastFeed = '-'; DV = FV = null; dark = false;
   renderAll(); refreshFaces(); E.drain(); lastGoal = '';
   const first = {purge: cfg.lag && !cfg.source ? 'The feed is coming in late. <b>Find the rot</b> and purge it.' : cfg.source ? 'The source is on a side you can’t see. <b>Turn the cube</b> to find it.' : 'It’s spreading on the sides you can’t see. <b>Turn the cube</b> to find it.',
     roots: cfg.lag ? 'It’s been <b>dug in</b> down here for years.' : 'Something is <b>digging in</b> on the far sides.', runner: 'It’s out there, running. <b>Find its trail.</b>', seal: 'Find the clusters. <b>Wall them in.</b>', worm: 'It’s moving out of sight. <b>Find its head.</b>',
     twins: 'Two signals on the far sides. <b>Find both.</b>', invert: 'Careful. <b>Whatever you see starts growing.</b>', heart: 'The heart is out of sight, under its roots.'}[cfg.mode];
-  say(first);
+  const sight = cfg.phaseSight ? 'The heart’s roots are in the dark. <b>Tap a dark tile</b> to move your lamp there.'
+    : cfg.light ? (cfg.lag ? 'The lamp is on, but the feed is late. <b>Move the light</b> to look.' : cfg.readings ? 'Counts by lamplight. <b>Move the light</b> to read them.' : 'It’s dark. <b>Tap a dark tile</b> to move your lamp there.')
+    : cfg.readings ? 'Every tile counts its corrupted neighbors. <b>Find the rot from the numbers.</b>'
+    : cfg.fade ? 'Rot shows hot for a moment as each side turns in. <b>Remember where.</b>'
+    : cfg.cycle ? 'The view will keep switching. <b>Start now, while it’s clear.</b>' : null;
+  say(sight || first);
   updateHud();
   playing = true; paused = false; last = performance.now();
 }
 function alertPanel(key) {
   const M = MUT[key];
-  const grid = rows => `<div class="g" style="grid-template-columns:repeat(${rows[0].length},18px)">${rows.join('').split('').map(ch => `<i class="${ch === '.' ? '' : ch}"></i>`).join('')}</div>`;
+  const grid = rows => `<div class="g" style="grid-template-columns:repeat(${rows[0].length},18px)">${rows.join('').split('').map(ch => `<i class="${ch === '.' ? '' : ch}">${ch === 'a' ? '1' : ''}</i>`).join('')}</div>`;
   const diag = M.diag.map(grid).join('<span class="arrow" aria-hidden="true">→</span>');
   const todo = typeof M.todo === 'function' ? M.todo() : M.todo;
   return `<div class="eyebrow">${M.num}${M.num.startsWith('Mutation') || M.det ? ' detected' : ''}</div><h2>${M.h2 || 'It has <em>mutated</em>'}</h2><div class="mname">${M.name}</div>
@@ -1376,8 +1668,9 @@ function showTitle() {
     <p class="howto">Tap <span class="key r"></span>corruption to purge it. Swipe the Cube or use the arrows to turn it. Every turn shows you one side and hides another.</p>
     <div class="btns"><button class="go" id="go">${resume ? (isBookStart(save.cur) ? `Begin chapter ${b}` : `Continue · Chapter ${b}, ${cubeOf(save.cur).toLowerCase()}`) : 'Begin the shift'}</button>
     <div class="row2">${resume ? '<button class="ghost" id="restart">Start over</button>' : ''}<button class="ghost" id="chapters">Chapters</button>${arch}</div>
+    ${afterOpen() ? '<button class="ghost" id="after">After hours</button>' : ''}
     <button class="linkish" id="snd2"></button></div>`,
-    {go: () => isBookStart(save.cur) ? showBookIntro(b) : cubeCard(save.cur), bind: bb => bb('restart', () => { SND.setBook(1); cubeCard(0); })});
+    {go: () => isBookStart(save.cur) ? showBookIntro(b) : cubeCard(save.cur), bind: bb => { bb('restart', () => { SND.setBook(1); cubeCard(0); }); bb('after', showAfter); }});
 }
 function showChapters() {
   playing = false;
@@ -1387,20 +1680,25 @@ function showChapters() {
     const open = allOpen() || f <= save.max;
     const a = posIn(f)[0], z = posIn(lastI)[0];
     const range = f === lastI ? `Cube ${a}` : `Cubes ${a}–${z}`;
+    let got = 0; for (let i = f; i <= lastI; i++) got += (save.stars || {})[i] || 0;
+    const st = got ? ` · ★ ${got} of ${(lastI - f + 1) * 3}` : '';
     return `<button class="chap" id="ch${k}" ${open ? '' : 'disabled'}><span class="num">${partNum(k)}</span>
-      <span class="nm">${c.name}<small>${c.label} · ${range}${open ? '' : ' · locked'}</small></span><span class="sz">${c.N}×${c.N}</span></button>`;
+      <span class="nm">${c.name}<small>${c.label} · ${range}${st}${open ? '' : ' · locked'}</small></span><span class="sz">${c.N}×${c.N}</span></button>`;
   };
-  const done = b => b === 1 ? save.done : save.done2;
+  const done = isDone;
   const books = BOOKS.map(B => `<div class="book"><span class="bnum">${B.num}</span><span class="nm">${B.name}<small>${B.sight}${done(B.num) ? ' · complete' : ''}</small></span></div>
     <div class="chaps">${partsOf(B.num).map(row).join('')}</div>`).join('');
   const later = LATER.map(c => `<div class="book later"><span class="bnum">${c.num}</span><span class="nm">${c.name}<small>${c.sight}</small></span><span class="tag">Coming next</span></div>`).join('');
+  const after = `<div class="book"><span class="bnum">∞</span><span class="nm">After hours<small>${afterOpen() ? 'Endless shift, daily cube and hard mode' : 'Opens when the story is done'}</small></span></div>
+    <div class="chaps"><button class="chap" id="afterrow" ${afterOpen() ? '' : 'disabled'}><span class="num">∞</span><span class="nm">After hours<small>${afterOpen() ? 'Keep playing after the story' : 'Locked'}</small></span><span class="sz"></span></button></div>`;
   show(`<div class="eyebrow">Chapters</div><h2>Pick a <em>shift</em></h2>
-    ${books}${later}
+    ${books}${later}${after}
     <div class="btns"><div class="row2"><button class="ghost" id="back">Back</button>${save.found.length ? `<button class="ghost" id="archive">Archive · ${save.found.length}</button>` : ''}</div>${DEV_UNLOCK ? '<p class="howto">Test build: every chapter is open.</p>' : save.all ? '' : '<button class="linkish" id="unlock">Unlock every part to preview</button>'}</div>`,
     {back: showChapters, bind: b => {
       CHAPTERS.forEach((c, k) => b('ch' + k, () => { const f = firstOf(k); SND.setBook(bookOf(f)); isBookStart(f) && !save.found.includes(f) ? showBookIntro(bookOf(f)) : cubeCard(f); }));
       b('back', () => S ? (playing ? resumeFromMenu() : showTitle()) : showTitle());
       b('unlock', () => { save.all = true; persist(); showChapters(); });
+      b('afterrow', showAfter);
     }});
   const first = document.querySelector('.chap:not(:disabled)'); if (first) first.focus();
 }
@@ -1431,6 +1729,7 @@ const fragHtml = i => { const [k, n] = posIn(i); return `<div class="frag"><div 
 const winLine = {purge: 'Purged', roots: 'Uprooted', seal: 'Sealed', worm: 'It ate itself', twins: 'Both twins down', invert: 'Purged', heart: 'Captured', runner: 'Caught it'};
 function recover(i) { if (!save.found.includes(i)) { save.found.push(i); save.found.sort((a, b) => a - b); } }
 function onWin() {
+  if (run) return runWin();
   playing = false; SND.capture();
   losses[cur] = 0;
   if (!runStats) runStats = {book: bookOf(cur), t: 0, cubes: 0, purged: 0};
@@ -1439,13 +1738,15 @@ function onWin() {
   for (let i = 0; i < S.n; i++) if (S.s[i] && S.s[i] !== 3) { const j = i; setTimeout(() => { S.s[j] = 0; render(j); fx(j, 'zap'); updateHud(); }, 25 * k++); }
   say(`<b>${winLine[S.mode]}.</b> Cube captured.`);
   recover(cur);
+  const stars = starOf(S); save.stars = save.stars || {}; save.stars[cur] = Math.max(save.stars[cur] || 0, stars);
+  if (S.cfg.hardMode) { save.hardDone = save.hardDone || {}; save.hardDone[cur] = true; }
   save.max = Math.max(save.max, Math.min(cur + 1, CUBES.length - 1)); persist();
   setTimeout(() => {
     const cfg = S.cfg, ch = CHAPTERS[cfg.ch];
     const s = S.stats;
     const third = S.mode === 'seal' ? [s.wards, 'Wards'] : S.mode === 'worm' ? [S.worm.length, 'Length'] : S.mode === 'runner' ? [s.hits, 'Hits'] : [s.purged, 'Purged'];
     const partEnd = cur + 1 < CUBES.length && cfgOf(cur + 1).ch !== cfg.ch ? `<p class="partend">Part ${partNum(cfg.ch)} · ${ch.name} complete</p>` : '';
-    show(`<div class="eyebrow">${ch.name} · ${cubeOf(cur)}</div><h2>Cube <em>captured</em></h2>${partEnd}
+    show(`<div class="eyebrow">${ch.name} · ${cubeOf(cur)}${cfg.hardMode ? ' · hard' : ''}</div><h2>Cube <em>captured</em></h2>${starHtml(stars)}${partEnd}
       ${fragHtml(cur)}
       <div class="stats"><div class="stat"><b>${fmt(S.t)}</b><span>Time</span></div><div class="stat"><b>${third[0]}</b><span>${third[1]}</span></div><div class="stat"><b>${s.turns}</b><span>Turns</span></div></div>
       <details class="where"><summary>Where you looked</summary>${debrief()}</details>
@@ -1454,10 +1755,11 @@ function onWin() {
   }, 500 + 25 * k);
 }
 function onLose() {
+  if (run) return runLose();
   playing = false; SND.lose();
   losses[cur] = (losses[cur] || 0) + 1;
   const tips = HINTS[hintKey(cfgOf(cur))], tip = tips[(losses[cur] - 1) % tips.length];
-  const offerEase = losses[cur] >= 2 && !S.cfg.eased;
+  const offerEase = losses[cur] >= 2 && !S.cfg.eased && !S.cfg.hardMode;
   say('Half the cube is gone.');
   setTimeout(() => show(`<div class="eyebrow">${CHAPTERS[S.cfg.ch].name} · ${cubeOf(cur)}</div><h2 class="lost">Cube <em>lost</em></h2>
     <p class="control">It took half the Cube after ${fmt(S.t)}. ${tip}</p>
@@ -1465,44 +1767,156 @@ function onLose() {
     <div class="btns"><button class="go" id="go">Try cube ${posIn(cur)[0]} again</button>${offerEase ? '<button class="ghost" id="easy">Try a gentler version</button>' : ''}<button class="ghost" id="chapters">Chapters</button></div>`,
     {go: () => startCube(cur), bind: b => b('easy', () => startCube(cur, true))}), 500);
 }
+const isDone = b => b === 1 ? !!save.done : b === 2 ? !!save.done2 : !!(save.doneB && save.doneB[b]);
+const setDone = b => { if (b === 1) save.done = true; else if (b === 2) save.done2 = true; else { save.doneB = save.doneB || {}; save.doneB[b] = true; } };
+const afterOpen = () => DEV_UNLOCK || isDone(BOOKS.length);
 function onEnding() {
+  if (run) return runWin();
   playing = false; SND.ending();
-  const b = bookOf(cur), B = BOOKS[b - 1], next = BOOKS[b] || null, later = LATER[0];
+  const b = bookOf(cur), next = BOOKS[b] || null;
   if (!runStats) runStats = {book: bookOf(cur), t: 0, cubes: 0, purged: 0};
   runStats.t += S.t; runStats.cubes++; runStats.purged += S.stats.purged;
   for (let i = 0; i < S.n; i++) if (S.s[i] && S.s[i] !== 3) { const j = i; setTimeout(() => { S.s[j] = 0; render(j); fx(j, 'zap'); updateHud(); }, 20 * j); }
-  say(b === 1 ? '<b>The heart is broken.</b>' : '<b>The echoes are gone.</b>');
-  recover(cur);
-  if (b === 1) save.done = true; else save.done2 = true;
+  say(b === 1 ? '<b>The heart is broken.</b>' : b === 2 ? '<b>The echoes are gone.</b>' : ENDS[b].say);
+  recover(cur); setDone(b);
+  const stars = starOf(S); save.stars = save.stars || {}; save.stars[cur] = Math.max(save.stars[cur] || 0, stars);
+  if (S.cfg.hardMode) { save.hardDone = save.hardDone || {}; save.hardDone[cur] = true; }
   save.cur = next ? firstOfBook(next.num) : 0; save.max = Math.max(save.max, save.cur); persist();
   const stats = `<div class="stats"><div class="stat"><b>${runStats.cubes}</b><span>Cubes this run</span></div><div class="stat"><b>${fmt(runStats.t)}</b><span>Time</span></div><div class="stat"><b>${runStats.purged}</b><span>Purged</span></div></div>`;
+  const para = t => `<p>${t}</p>`;
   const head = b === 1
-    ? `<div class="eyebrow">Chapter 1 complete · 05:12</div><h2 class="title-h">The Cube is <em>yours</em></h2>${ENDING.map(t => `<p>${t}</p>`).join('')}
+    ? `<div class="eyebrow">Chapter 1 complete · 05:12</div><h2 class="title-h">The Cube is <em>yours</em></h2>${ENDING.map(para).join('')}
        <p class="control">You can’t see every side, Watcher. Nobody can. You kept turning anyway. That was the job.</p>`
-    : `<div class="eyebrow">Chapter 2 complete · 05:58</div><h2 class="title-h">The feed <em>caught up</em></h2>${ENDING2.map(t => `<p>${t}</p>`).join('')}
-       <p class="control">You can’t see the present, Watcher. Nobody really can. You learned to aim at it anyway.</p>`;
+    : b === 2
+    ? `<div class="eyebrow">Chapter 2 complete · 05:58</div><h2 class="title-h">The feed <em>caught up</em></h2>${ENDING2.map(para).join('')}
+       <p class="control">You can’t see the present, Watcher. Nobody really can. You learned to aim at it anyway.</p>`
+    : `<div class="eyebrow">${ENDS[b].eye}</div><h2 class="title-h">${ENDS[b].h}</h2>${ENDS[b].lines.map(para).join('')}<p class="control">${ENDS[b].control}</p>`;
   const teaser = next
-    ? `<div class="teaser"><div class="eyebrow">Next · Chapter ${next.num}</div><h3>${next.name}</h3><p>Under the station, Cube Two is awake. Its only camera runs two seconds late, so you’ll be fighting what was already there.</p></div>`
-    : `<div class="teaser"><div class="eyebrow">Coming next · Chapter ${later.num}</div><h3>${later.name}</h3><p>The Lower Ring is losing power. Soon the only tiles you’ll see are the ones your light touches.</p></div>`;
+    ? `<div class="teaser"><div class="eyebrow">Next · Chapter ${next.num}</div><h3>${next.name}</h3><p>${next.teaser}</p></div>`
+    : `<div class="teaser"><div class="eyebrow">The end · After hours is open</div><h3>After hours</h3><p>An endless shift, a daily cube, star ratings and hard mode are waiting for you.</p></div>`;
   const btns = next
     ? `<button class="go" id="next">Begin chapter ${next.num}</button><div class="row2"><button class="ghost" id="archive">Archive · ${save.found.length}</button><button class="ghost" id="chapters">Chapters</button></div>`
-    : `<button class="go" id="archive">Read the archive · ${save.found.length} of ${CUBES.length}</button><div class="row2"><button class="ghost" id="again">Play chapter ${b} again</button><button class="ghost" id="chapters">Chapters</button></div>`;
-  setTimeout(() => show(`${head}${fragHtml(cur)}${stats}${teaser}<div class="btns">${btns}</div>`,
+    : `<button class="go" id="after">After hours</button><div class="row2"><button class="ghost" id="archive">Archive · ${save.found.length} of ${CUBES.length}</button><button class="ghost" id="chapters">Chapters</button></div>`;
+  setTimeout(() => show(`${head}${starHtml(stars)}${fragHtml(cur)}${stats}${teaser}<div class="btns">${btns}</div>`,
     {cls: 'ending', back: () => showTitle(), bind: bb => {
       bb('next', () => { runStats = null; showBookIntro(next.num); });
-      bb('again', () => { runStats = null; showBookIntro(b); });
+      bb('after', () => { runStats = null; showAfter(); });
     }}), 1600);
+}
+
+// ---------- after hours: an endless shift, the daily cube, stars and hard mode ----------
+const TWISTS = [{}, {lag: 1.5}, {light: 1.6}, {fade: 2.2}, {readings: true}, {lag: 1.5, blackout: [8, 2.2]}];
+const twistName = t => t.blackout ? 'signal loss' : t.lag ? 'late feed' : t.light ? 'lamp' : t.fade ? 'thermal' : t.readings ? 'counts' : '';
+function genCube(k, rnd) {
+  const pick = a => a[Math.floor(rnd() * a.length)];
+  const mode = pick(k < 2 ? ['purge', 'purge', 'source'] : ['purge', 'source', 'roots', 'runner', 'twins']);
+  let c;
+  if (mode === 'purge') c = {mode: 'purge', title: 'Spread', seeds: 8 + k, p: .09 + .006 * k};
+  else if (mode === 'source') c = {mode: 'purge', title: 'Source', source: true, hits: 5 + Math.floor(k / 3), dodge: Math.max(1.8, 2.8 - .05 * k), learn: true, seeds: 6 + k, p: .09 + .005 * k, q: .35 + .01 * k};
+  else if (mode === 'roots') c = {mode: 'roots', title: 'Roots', roots: 2 + Math.min(3, Math.floor(k / 4)), p: .09 + .005 * k, q: .28 + .01 * k};
+  else if (mode === 'runner') c = {mode: 'runner', title: 'Runner', runners: k >= 6 && rnd() < .4 ? 2 : 1, hits: 5, step: Math.max(.8, 1.1 - .02 * k), turn: .08, shed: .25, seeds: 4 + Math.floor(k / 2), p: .08 + .004 * k};
+  else c = {mode: 'twins', title: 'Twins', hits: 3, window: Math.max(3.2, 5 - .1 * k), dodge: 2.4, learn: true, seeds: 7 + k, p: .12 + .005 * k, q: .45};
+  let tw = {};
+  if (k >= 2 && mode !== 'twins') tw = pick(TWISTS.filter(t => !(t.readings && mode === 'runner')));
+  const soft = tw.light ? .8 : tw.readings ? .7 : tw.fade || tw.lag ? .9 : 1;
+  c.p *= soft; if (c.q) c.q *= soft;
+  const tn = twistName(tw);
+  return Object.assign({ch: 0, N: k < 3 ? 4 : 5, extra: true, k}, c, tw, {title: c.title + (tn ? ' · ' + tn : ''), beat: ''});
+}
+const dayKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const keySeed = k => { let h = 2166136261; for (const ch of k) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
+function dailyCfg(key = dayKey()) {
+  const seed = keySeed('cube-' + key), rnd = mulberry(seed);
+  return Object.assign(genCube(3 + seed % 6, rnd), {seed: seed + 7, daily: key});
+}
+function showAfter() {
+  playing = false; run = null;
+  const d = save.daily || {}, today = dayKey(), dc = dailyCfg(today);
+  const totalStars = Object.values(save.stars || {}).reduce((a, b) => a + b, 0);
+  const dailyNote = d.key === today && d.best ? `Today’s best: ${fmt(d.best)}, ${d.taps} taps.` : 'Not played yet today.';
+  const streak = d.lastWin === today || d.lastWin === (() => { const y = new Date(); y.setDate(y.getDate() - 1); return dayKey(y); })() ? d.streak || 0 : 0;
+  show(`<div class="eyebrow">After hours</div><h2>The shift <em>goes on</em></h2>
+    <p>The story is over. The Cube isn’t.</p>
+    <div class="chaps">
+      <button class="chap" id="endless"><span class="num">∞</span><span class="nm">Endless shift<small>Cubes keep coming, each one harder, until one is lost. High score: ${save.endless || 0} ${save.endless === 1 ? 'cube' : 'cubes'}.</small></span></button>
+      <button class="chap" id="daily"><span class="num">1</span><span class="nm">Daily cube · ${dc.title}<small>The same cube for everyone today. ${dailyNote} Streak: ${streak} ${streak === 1 ? 'day' : 'days'}.</small></span></button>
+      <button class="chap" id="hard"><span class="num">!</span><span class="nm">Hard mode: ${save.hard ? 'on' : 'off'}<small>Story cubes spread faster and run sooner, with no gentler versions. Tap to turn it ${save.hard ? 'off' : 'on'}.</small></span></button>
+    </div>
+    <p class="howto">Story stars: <b>${totalStars}</b> of ${CUBES.length * 3}. Each story cube earns up to three for keeping the corruption low.</p>
+    <div class="btns"><div class="row2"><button class="ghost" id="back">Back</button><button class="ghost" id="chapters">Chapters</button></div></div>`,
+    {bind: b => {
+      b('endless', () => { run = {type: 'endless', k: 0, cleared: 0, t: 0}; runCard(); });
+      b('daily', () => { run = {type: 'daily', key: today}; runCard(); });
+      b('hard', () => { save.hard = !save.hard; persist(); showAfter(); });
+      b('back', showTitle);
+    }});
+}
+function runCard() {
+  const cfg = run.type === 'daily' ? dailyCfg(run.key) : genCube(run.k, Math.random);
+  run.cfg = cfg;
+  const head = run.type === 'daily' ? `Daily cube · ${run.key}` : `Endless shift · Cube ${run.k + 1}`;
+  const tw = twistName(cfg);
+  show(`<div class="eyebrow">${head}</div><h2><em>${cfg.title}</em></h2>
+    <p>${cfg.N}×${cfg.N} a side. ${tw ? `This one comes through the <b>${tw}</b>.` : 'Clear sight, for now.'}</p>
+    <div class="btns"><button class="go" id="go">Start</button><button class="ghost" id="back">After hours</button></div>`,
+    {go: () => { const r = run; startCfg(cfg, `<b>${cfg.title}</b><span>${r.type === 'daily' ? 'Daily cube' : 'Endless · cube ' + (r.k + 1)}</span>`, 1 + (r.k + keySeed(cfg.title)) % BOOKS.length);
+      run = r; alerted = true; playing = true; paused = false; last = performance.now(); }, bind: b => b('back', showAfter)});
+}
+function runWin() {
+  playing = false; SND.capture();
+  for (let i = 0; i < S.n; i++) if (S.s[i] && S.s[i] !== 3) { const j = i; setTimeout(() => { S.s[j] = 0; render(j); fx(j, 'zap'); }, 20 * j); }
+  say('<b>Cleared.</b>');
+  const stars = starOf(S);
+  if (run.type === 'endless') {
+    run.k++; run.cleared++; run.t += S.t;
+    const rec = run.cleared > (save.endless || 0); if (rec) { save.endless = run.cleared; run.record = true; } persist();
+    setTimeout(() => show(`<div class="eyebrow">Endless shift</div><h2>Cube <em>${run.cleared}</em> cleared</h2>${starHtml(stars)}
+      ${rec && run.cleared > 1 ? '<p class="newbest">New high score</p>' : ''}
+      <div class="stats"><div class="stat"><b>${run.cleared}</b><span>Cubes lasted</span></div><div class="stat"><b>${fmt(run.t)}</b><span>Shift time</span></div><div class="stat"><b>${save.endless}</b><span>High score</span></div></div>
+      <div class="btns"><button class="go" id="go">Next cube</button><button class="ghost" id="back">End the shift</button></div>`,
+      {go: runCard, bind: b => b('back', showAfter)}), 700);
+  } else {
+    const d = save.daily && save.daily.key === run.key ? save.daily : {key: run.key, streak: (save.daily && save.daily.streak) || 0, lastWin: save.daily && save.daily.lastWin};
+    const first = !d.best;
+    if (first) { const y = new Date(); y.setDate(y.getDate() - 1); d.streak = d.lastWin === dayKey(y) ? (d.streak || 0) + 1 : 1; d.lastWin = run.key; }
+    const taps = S.stats.taps, newT = !d.best || S.t < d.best, newK = d.taps == null || taps < d.taps;
+    d.best = Math.min(d.best || 1e9, S.t); d.taps = Math.min(d.taps == null ? 1e9 : d.taps, taps); save.daily = d; persist();
+    const nb = first ? '' : newT && newK ? 'New best time and fewest taps' : newT ? 'New best time' : newK ? 'New fewest taps' : '';
+    setTimeout(() => show(`<div class="eyebrow">Daily cube · ${run.key}</div><h2>Today’s cube is <em>clean</em></h2>${starHtml(stars)}
+      ${nb ? `<p class="newbest">${nb}</p>` : ''}
+      <div class="stats"><div class="stat"><b>${fmt(S.t)}</b><span>Time · best ${fmt(d.best)}</span></div><div class="stat"><b>${taps}</b><span>Taps · fewest ${d.taps}</span></div><div class="stat"><b>${d.streak}</b><span>Day streak</span></div></div>
+      <p>A new cube comes at midnight.</p>
+      <div class="btns"><button class="go" id="go">Play it again</button><button class="ghost" id="back">After hours</button></div>`,
+      {go: runCard, bind: b => b('back', showAfter)}), 700);
+  }
+}
+function runLose() {
+  playing = false; SND.lose();
+  say('Half the cube is gone.');
+  if (run.type === 'endless') {
+    const n = run.cleared;
+    setTimeout(() => show(`<div class="eyebrow">Endless shift</div><h2 class="lost">Shift <em>over</em></h2>
+      <div class="stats"><div class="stat"><b>${n}</b><span>Cubes lasted</span></div><div class="stat"><b>${fmt(run.t + S.t)}</b><span>Shift time</span></div><div class="stat"><b>${save.endless || 0}</b><span>High score</span></div></div>
+      <p class="control">You held ${n} ${n === 1 ? 'cube' : 'cubes'} before one got away. ${run.record ? 'That’s a new high score.' : `Your high score is ${save.endless || 0}.`}</p>
+      <div class="btns"><button class="go" id="go">Start a new shift</button><button class="ghost" id="back">After hours</button></div>`,
+      {go: () => { run = {type: 'endless', k: 0, cleared: 0, t: 0}; runCard(); }, bind: b => b('back', showAfter)}), 500);
+  } else {
+    setTimeout(() => show(`<div class="eyebrow">Daily cube · ${run.key}</div><h2 class="lost">Cube <em>lost</em></h2>
+      <p class="control">It took half the Cube after ${fmt(S.t)}. ${HINTS[hintKey(S.cfg)][0]}</p>
+      <div class="btns"><button class="go" id="go">Try again</button><button class="ghost" id="back">After hours</button></div>`,
+      {go: runCard, bind: b => b('back', showAfter)}), 500);
+  }
 }
 function pause() {
   if (!playing || paused) return;
   paused = true;
   const tips = HINTS[hintKey(S.cfg)];
-  show(`<div class="eyebrow">Paused · Chapter ${bookOf(cur)} · ${cubeOf(cur)}</div><h2>Holding <em>still</em></h2><p>Nothing spreads while you’re away.</p>
+  show(`<div class="eyebrow">Paused · ${run ? (run.type === 'daily' ? 'Daily cube' : 'Endless shift · cube ' + (run.k + 1)) : `Chapter ${bookOf(cur)} · ${cubeOf(cur)}`}</div><h2>Holding <em>still</em></h2><p>Nothing spreads while you’re away.</p>
     <div class="goal" style="display:block"><span>${goal()[0]}</span></div>
     <p class="control">${tips[Math.floor(S.t / 20) % tips.length]}</p>
     <div class="btns"><button class="go" id="go">Resume</button><div class="row2"><button class="ghost" id="restart">Restart cube</button><button class="ghost" id="chapters">Chapters</button></div>
     <button class="linkish" id="snd2"></button></div>`,
-    {go: resumeFromMenu, bind: b => b('restart', () => startCube(cur, S.cfg.eased))});
+    {go: resumeFromMenu, bind: b => b('restart', () => { if (run) { const r = run, c = S.cfg; startCfg(c, $('lvl').innerHTML, 1); run = r; alerted = true; playing = true; paused = false; last = performance.now(); } else startCube(cur, S.cfg.eased); })});
 }
 
 // ---------- input ----------
@@ -1533,6 +1947,7 @@ function tap(i) {
 // Not in hardened modes, where clean tiles are where wards go.
 function aim(i) {
   if (S.mode === 'runner') return i;  // leading the runner means tapping clean tiles on purpose
+  const sg = E.sight(); if (sg.light || sg.readings || sg.fade) return i;  // never aim at what the screen doesn't show
   const st = FV ? FV.s : S.s, core = j => FV ? FV.core.get(j) : S.coreAt.get(j);
   if (st[i] !== 0 || E.hard() || dark) return i;
   const f = S.g.tiles[i].f; let best = i, bs = 0;
@@ -1579,9 +1994,15 @@ if (typeof ResizeObserver !== 'undefined') new ResizeObserver(fit).observe($('st
 addEventListener('resize', fit);
 
 let lastFeed = '';
+function syncStage() {
+  const g = sightOn() ? E.sight() : {}, c = $('stage').classList;
+  c.toggle('feed', !!(g.lag || g.light || g.fade || g.readings)); c.toggle('lagged', !!g.lag); c.toggle('lamp', !!g.light); c.toggle('thermal', !!g.fade); c.toggle('sensor', !!g.readings);
+}
 function updateFeed() {
-  const txt = dark ? 'Signal lost' : `Cam 2 · ${S.cfg.lag.toFixed(1)}s late`;
-  if (txt !== lastFeed) { lastFeed = txt; $('feed').textContent = txt; $('stage').classList.toggle('dark', dark); if (dark) SND.sfx('static'); }
+  const g = E.sight();
+  const txt = dark ? 'Signal lost' : g.lag ? `Cam 2 · ${g.lag.toFixed(1)}s late${g.light ? ' · lamp' : g.fade ? ' · thermal' : ''}`
+    : g.readings ? (g.light ? 'Sensor grid · lamp' : 'Sensor grid') : g.fade ? 'Thermal' : g.light ? 'Lamp' : '';
+  if (txt !== lastFeed) { lastFeed = txt; $('feed').textContent = txt; $('stage').classList.toggle('dark', dark); if (dark) SND.sfx('static'); syncStage(); }
 }
 // ---------- loop ----------
 let last = performance.now();
@@ -1591,10 +2012,16 @@ function frame(now) {
     stepTurn(now);
     if (playing && !paused) {
       E.update(dt);
-      if (!alerted && S.t >= .9 && !S.over) { alerted = true; showAlert(typeof S.cfg.alert === 'string' ? S.cfg.alert : S.mode === 'heart' ? 'heart1' : S.mode); }
+      if (!alerted && S.t >= .9 && !S.over) { alerted = true; showAlert(typeof S.cfg.alert === 'string' ? S.cfg.alert : S.cfg.phaseSight ? 'eyes1' : S.mode === 'heart' ? 'heart1' : S.mode); }
     }
     if (S.visDirty) refreshFaces();
-    if (lagOn()) { renderAll(); updateFeed(); } else { FV = null; dark = false; S.dirty.forEach(render); S.dirty.clear(); S.fresh.clear(); }
+    if (sightOn()) { renderAll(); updateFeed(); }
+    else {
+      const was = DV; DV = FV = null; dark = false;
+      if (lastFeed !== '') { lastFeed = ''; $('feed').textContent = ''; $('stage').classList.remove('dark'); syncStage(); }
+      if (was && !S.over) { for (let i = 0; i < S.n; i++) render(i); S.dirty.clear(); S.fresh.clear(); }
+      else { S.dirty.forEach(render); S.dirty.clear(); S.fresh.clear(); }
+    }
     if (S.mode === 'roots' || (S.mode === 'heart' && S.phase === 1)) S.cores.forEach(c => { if (c.kind === 'root') render(c.i); });
     const heard = new Set();
     for (const ev of E.drain()) {
@@ -1603,7 +2030,9 @@ function frame(now) {
       else if (ev.type === 'win') onWin();
       else if (ev.type === 'lose') onLose();
       else if (ev.type === 'ending') onEnding();
-      else if (ev.type === 'phase') { renderAll(); setTimeout(() => { if (playing) showAlert('heart' + ev.p); }, 350); paused = true; }
+      else if (ev.type === 'phase') { renderAll(); setTimeout(() => { if (playing) showAlert((S.cfg.phaseSight ? 'eyes' : 'heart') + ev.p); }, 350); paused = true; }
+      else if (ev.type === 'sight') { say(`The view switched: <b>${SIGHTNAME(E.sight())}</b>.`); SND.sfx('static'); }
+      else if (ev.type === 'light') SND.sfx('lamp');
     }
     if (playing) updateHud();
     SND.setMood(playing ? (!paused && $('overlay').hidden ? 'play' : 'pause') : 'menu');
@@ -1619,7 +2048,7 @@ $('lvl').innerHTML = `<b>${BOOKS[bookOf(save.cur) - 1].name}</b><span>Chapter ${
 playing = false;
 requestAnimationFrame(frame);
 showTitle();
-window.__ctc = {E, state: () => S, startCube, cubeCard, turn, tap, showChapters, showArchive, save: () => save};
+window.__ctc = {E, state: () => S, startCube, cubeCard, turn, tap, showChapters, showArchive, showAfter, genCube, dailyCfg, run: () => run, save: () => save};
 })();
 
 </script>
