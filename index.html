@@ -227,6 +227,28 @@ h1 span { color: var(--glass); }
 .linkish { background: none; border: 0; color: var(--dim); font: inherit; font-size: .8rem; text-decoration: underline; cursor: pointer; justify-self: center; padding: 4px; }
 .ending p { font-size: 1rem; }
 
+/* chapter 2: the late camera feed */
+.scan, .feedtag { display: none; }
+.stage.feed .scan { display: block; position: absolute; inset: 0; pointer-events: none; z-index: 2; border-radius: 12px;
+  background: repeating-linear-gradient(0deg, rgba(0,0,0,.16) 0 1px, transparent 1px 4px); mix-blend-mode: multiply; }
+.stage.feed .feedtag { display: block; position: absolute; top: 4px; left: 4px; z-index: 3; pointer-events: none;
+  font-family: var(--font-hud); font-size: .7rem; letter-spacing: .12em; text-transform: uppercase; color: var(--unseen);
+  padding: 3px 8px 3px 18px; border: 1px solid rgba(169,139,255,.45); border-radius: 6px; background: rgba(7,10,23,.75); }
+.stage.feed .feedtag::before { content: ""; position: absolute; left: 7px; top: 50%; width: 6px; height: 6px; margin-top: -3px; border-radius: 50%; background: var(--rot); animation: warn .8s infinite alternate; }
+.stage.dark .feedtag { color: var(--rot); border-color: rgba(255,90,54,.6); }
+.stage.dark .scan { mix-blend-mode: normal; opacity: .92;
+  background: repeating-linear-gradient(0deg, rgba(200,210,255,.10) 0 1px, transparent 1px 3px), repeating-linear-gradient(90deg, rgba(10,12,30,.9) 0 3px, rgba(30,34,70,.9) 3px 5px, rgba(14,16,40,.9) 5px 9px);
+  animation: snow .18s steps(3) infinite; }
+@keyframes snow { 0% { background-position: 0 0, 0 0; } 33% { background-position: 0 2px, 7px 0; } 66% { background-position: 0 1px, 3px 0; } 100% { background-position: 0 3px, 11px 0; } }
+.tile.core.runner { animation: none; color: #2a0a12; border: 2px solid #ffe2f8;
+  background: radial-gradient(circle at 50% 45%, #fff 0 12%, #ff9ce8 28%, #c63aa8 58%, #3a0634 100%); box-shadow: 0 0 18px rgba(255,120,220,.85); }
+.tile.trail { border-color: rgba(255,156,232,.55); background: radial-gradient(circle, rgba(255,156,232,.28), rgba(255,156,232,.04) 70%); }
+.diag .g i.q { background: rgba(255,156,232,.3); border-color: rgba(255,156,232,.6); }
+.diag .g i.Q { background: #c63aa8; border: 2px solid #ffe2f8; }
+.diag .g i.x { border: 2px dashed var(--glass); background: rgba(111,246,255,.15); }
+.diag .g i.z { background: repeating-linear-gradient(90deg, #1a1e40 0 2px, #2e3470 2px 4px); border-color: #3a4080; }
+.archive li.ahead { display: block; font-family: var(--font-hud); font-size: .74rem; letter-spacing: .14em; text-transform: uppercase; color: var(--glass); padding-top: 6px; }
+
 /* chapter 1 additions: story fragments, archive, chapter list, teaser */
 .row2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; }
 .howto { font-size: .88rem !important; color: var(--dim) !important; }
@@ -264,6 +286,7 @@ details.where[open] summary { margin-bottom: 8px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .stage.dark .scan, .stage.feed .feedtag::before,
   .tile.rot, .tile.core, .tile.rot.new, .meter.danger i, .panel.alert, .panel.alert .eyebrow::before, .tile.core.heart.sleeping { animation: none; }
   .fx { display: none; }
 }
@@ -287,6 +310,8 @@ details.where[open] summary { margin-bottom: 8px; }
   <div class="stage" id="stage">
     <div class="haze" id="haze"></div>
     <div class="cam"><div class="cube" id="cube"></div></div>
+    <div class="scan" aria-hidden="true"></div>
+    <div class="feedtag" id="feed" aria-live="polite"></div>
   </div>
   <div class="controls" role="group" aria-label="Turn the cube">
     <button class="ctl" id="b-left" data-turn="left" aria-label="Spin left (left arrow key)"><svg viewBox="0 0 24 24"><path d="M19 12H5.5"/><path d="M10.5 7 5.5 12l5 5"/></svg>Spin left</button>
@@ -332,6 +357,11 @@ const CHAPTERS = [
   {name: 'Twins', label: 'Mutation IV', N: 5, mut: 4},
   {name: 'Inversion', label: 'Mutation V', N: 5, mut: 5},
   {name: 'The Heart', label: 'Mutation VI', N: 5, mut: 6},
+  // Chapter 2, The Lower Ring: Cube Two, seen only through a camera feed that runs late
+  {name: 'Delay', label: 'Fault I', N: 4, book: 2},
+  {name: 'Lead It', label: 'Fault II', N: 4, book: 2},
+  {name: 'Signal Lost', label: 'Fault III', N: 5, book: 2},
+  {name: 'Cube Two', label: 'Fault IV', N: 5, book: 2},
 ];
 const C = (ch, o) => Object.assign({ch, N: CHAPTERS[ch].N}, o);
 const CUBES = [
@@ -391,11 +421,35 @@ const CUBES = [
 
   C(6, {mode: 'heart', title: 'The Heart', roots: 3, p: .15, q: .42, wards: 20, heartHits: 8, dodge: 1.9, seeds3: 6, alert: true,
     beat: 'We traced it. Dead center of the Cube’s memory, in the one place nobody ever looked. Everything you’ve learned, you’ll need now.'}),
+
+  // ----- Chapter 2: The Lower Ring -----
+  C(7, {mode: 'purge', title: 'Late Feed', seeds: 10, p: .14, lag: 1, alert: 'lag',
+    beat: 'This is Okafor, down in the Lower Ring. Cube Two’s only camera runs late, so everything on your screen already happened. Purge it anyway.'}),
+  C(7, {mode: 'purge', title: 'Two Seconds', seeds: 14, p: .16, lag: 2,
+    beat: 'The delay just doubled. New rot shows up on your feed two seconds after it really appears. Check every side twice.'}),
+  C(7, {mode: 'purge', title: 'Ghost', source: true, seeds: 9, p: .16, q: .45, hits: 8, dodge: 3.6, learn: true, lag: 2,
+    beat: 'There’s a source in this one. By the time you see it, it’s been in view for two seconds. Hit it the moment it shows up.'}),
+  C(8, {mode: 'runner', title: 'The Runner', runners: 1, hits: 6, step: 1.05, turn: 0, shed: .25, seeds: 4, p: .09, lag: 2, alert: 'runner',
+    beat: 'It stopped hiding. It runs straight lines around the Cube, one tile at a time, and the feed shows where it was. Aim where it is.'}),
+  C(8, {mode: 'runner', title: 'Corners', runners: 1, hits: 7, step: .95, turn: .12, shed: .3, seeds: 5, p: .10, lag: 2,
+    beat: 'Now it turns corners. Not often, but enough to make you miss.'}),
+  C(8, {mode: 'runner', title: 'Double Back', runners: 1, hits: 6, step: .95, turn: .08, flip: true, shed: .3, seeds: 6, p: .11, lag: 2,
+    beat: 'Every time you hit it, it reverses. You won’t see the turn for two seconds. Think about where it went, not where it was going.'}),
+  C(9, {mode: 'purge', title: 'Static', seeds: 16, p: .14, lag: 1.5, blackout: [7, 2.2], alert: 'blackout',
+    beat: 'The feed keeps dropping. When it goes to static you’re blind, but your taps still land.'}),
+  C(9, {mode: 'runner', title: 'Dead Air', runners: 1, hits: 7, step: 1, turn: .08, shed: .3, seeds: 7, p: .11, lag: 2, blackout: [8, 2.4],
+    beat: 'The runner, in the dark. Keep counting its steps while the feed is gone.'}),
+  C(9, {mode: 'roots', title: 'Buried', roots: 4, p: .18, q: .50, lag: 2, blackout: [8, 2.4],
+    beat: 'It dug in down here years ago. Expose each root and break it, two seconds behind, with the lights going in and out.'}),
+  C(10, {mode: 'runner', title: 'Echoes', runners: 2, hits: 5, step: 1.05, turn: .06, shed: .25, seeds: 6, p: .11, lag: 2, alert: 'echoes',
+    beat: 'Two of them now, on two different paths. Break both. One at a time is fine. They don’t revive each other. They just don’t stop.'}),
+  C(10, {mode: 'runner', title: 'The Old Watcher', runners: 2, hits: 5, step: .95, turn: .1, flip: true, shed: .15, seeds: 6, p: .08, q: .1, lag: 2, blackout: [9, 2.4], final: true,
+    beat: 'It moves like the last person who watched it. Straight lines, sudden turns, doubling back. Everything Hale did, eleven years ago. End it.'}),
 ];
 CUBES.forEach((c, i) => { c.idx = i; c.k = CUBES.filter((d, j) => j < i && d.ch === c.ch).length; });
 
 function create(rng = Math.random) {
-  let S = null;
+  let S = null, coreId = 0;
   const pick = a => a[Math.floor(rng() * a.length)];
   const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   const corrupt = v => v === 1 || v === 2 || v === 4 || v === 5;
@@ -404,6 +458,18 @@ function create(rng = Math.random) {
   const fx = (i, kind) => emit({type: 'fx', i, kind});
   const visT = i => S.vis[S.g.tiles[i].f];
   const range = n => Array.from({length: n}, (_, i) => i);
+  const sub = (a, b) => [a[0]-b[0], a[1]-b[1], a[2]-b[2]], dot = (a, b) => a[0]*b[0] + a[1]*b[1] + a[2]*b[2];
+  const norm = v => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return v.map(x => Math.round(x / l)); };
+  const cross = (a, b) => [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]];
+  // next tile going straight from tile i in direction d (crossing edges onto the next side), and the new direction
+  function ahead(i, d) {
+    const P = S.g.tiles;
+    let best = -1, bd = -9;
+    for (const j of S.g.NB[i]) { const x = dot(sub(P[j].pos, P[i].pos), d); if (x > bd) { bd = x; best = j; } }
+    const del = sub(P[best].pos, P[i].pos), nb = FACE_N[P[best].f];
+    const k = dot(del, nb);
+    return [best, norm([del[0] - k*nb[0], del[1] - k*nb[1], del[2] - k*nb[2]])];
+  }
 
   function setS(i, v, fresh) { if (S.s[i] !== v) { S.s[i] = v; S.dirty.add(i); if (fresh) S.fresh.add(i); } }
   function refreshVis() { S.vis = FACE_N.map(n => app(CAM, app(S.M, n))[2] > .05); S.visDirty = true; }
@@ -413,7 +479,7 @@ function create(rng = Math.random) {
   const hiddenFree = () => shuffle(range(S.n).filter(i => !visT(i) && S.s[i] === 0));
 
   function addCore(i, kind, hp, extra) {
-    const c = Object.assign({kind, i, hp, max: hp, seen: 0, dead: false, deadT: 0, runs: false, learn: false}, extra);
+    const c = Object.assign({id: ++coreId, kind, i, hp, max: hp, seen: 0, dead: false, deadT: 0, runs: false, learn: false}, extra);
     S.cores.push(c); S.coreAt.set(i, c); setS(i, 2); return c;
   }
   function removeCore(c) { S.coreAt.delete(c.i); S.cores.splice(S.cores.indexOf(c), 1); }
@@ -446,7 +512,7 @@ function create(rng = Math.random) {
       wards: cfg.wards || 0, wardsMax: cfg.wards || 0, mode: cfg.mode, phase: cfg.mode === 'heart' ? 1 : 0,
       watch: [0,0,0,0,0,0], dwell: [0,0,0,0,0,0], stats: {purged: 0, turns: 0, hits: 0, wards: 0, captured: 0},
       escapes: 0, escapeTo: [0,0,0,0,0,0], events: [], dirty: new Set(), fresh: new Set(), over: null, LOSE: 3 * cfg.N * cfg.N,
-      visDirty: true, spotted: false, regen: 0};
+      visDirty: true, spotted: false, regen: 0, hist: [], purgedAt: new Float64Array(g.n).fill(-1e9)};
     refreshVis();
     const N = cfg.N;
     const seedRot = k => hiddenFree().slice(0, k).forEach(i => setS(i, 1));
@@ -474,6 +540,13 @@ function create(rng = Math.random) {
       seedRot(cfg.seeds);
     } else if (cfg.mode === 'invert') {
       shuffle(range(S.n)).slice(0, cfg.seeds).forEach(i => setS(i, 1));
+    } else if (cfg.mode === 'runner') {
+      spreadOut(cfg.runners, N + 2).forEach(i => {
+        const same = S.g.NB[i].filter(j => S.g.tiles[j].f === S.g.tiles[i].f);
+        const d = norm(sub(S.g.tiles[pick(same)].pos, S.g.tiles[i].pos));
+        addCore(i, 'runner', cfg.hits, {d, acc: rng() * cfg.step * .5, trail: []});
+      });
+      seedRot(cfg.seeds);
     } else if (cfg.mode === 'heart') {
       const hf = range(6).filter(f => !S.vis[f]);
       const f = pick(hf), mid = Math.floor(N / 2);
@@ -482,7 +555,38 @@ function create(rng = Math.random) {
       spreadOut(cfg.roots, 3, [hi]).forEach(i => addCore(i, 'root', 1));
       S.cores.filter(c => c.kind === 'root').forEach(c => growAround(c.i, 3));
     }
+    snap();
     return S;
+  }
+
+  // ----- the late camera feed: what the screen shows is the state from cfg.lag seconds ago -----
+  function snap() {
+    if (!S.cfg.lag) return;
+    const h = S.hist;
+    h.push({t: S.t, s: Int8Array.from(S.s), cores: S.cores.map(c => ({id: c.id, i: c.i, kind: c.kind, hp: c.hp, max: c.max, dead: c.dead, d: c.d, trail: c.trail ? c.trail.slice() : null}))});
+    while (h.length > 2 && h[1].t <= S.t - S.cfg.lag - 1) h.shift();
+  }
+  // the frame the feed is showing right now; your own purges show up immediately
+  function view() {
+    if (!S.cfg.lag) return null;
+    const want = S.t - S.cfg.lag, h = S.hist;
+    let f = h[0];
+    for (const x of h) { if (x.t <= want + 1e-9) f = x; else break; }
+    const s = Int8Array.from(f.s);
+    for (let i = 0; i < S.n; i++) if (s[i] === 1 && S.purgedAt[i] > f.t) s[i] = 0;
+    const core = new Map(); f.cores.forEach(c => core.set(c.i, c));
+    return {t: f.t, s, core, cores: f.cores};
+  }
+
+  function runnerStep(c) {
+    const cfg = S.cfg;
+    if (rng() < (cfg.turn || 0)) { const n = FACE_N[S.g.tiles[c.i].f], x = cross(n, c.d); c.d = rng() < .5 ? x : x.map(v => -v); }
+    let [to, nd] = ahead(c.i, c.d);
+    if (S.coreAt.has(to)) { c.d = c.d.map(v => -v); return; }
+    const from = c.i;
+    S.coreAt.delete(from); setS(from, rng() < (cfg.shed || 0) ? 1 : 0, true);
+    c.trail.unshift(from); if (c.trail.length > 3) c.trail.pop();
+    c.i = to; c.d = nd; S.coreAt.set(to, c); S.s[to] = 0; setS(to, 2);
   }
 
   function end(kind) { if (S.over) return; S.over = kind; emit({type: kind}); }
@@ -624,6 +728,7 @@ function create(rng = Math.random) {
     spread();
     if (S.mode === 'roots' || (S.mode === 'heart' && S.phase === 1)) wither();
     if (S.mode === 'worm') { S.wormAcc += TICK; if (S.wormAcc >= cfg.step - 1e-9) { S.wormAcc = 0; wormMove(); } }
+    if (S.mode === 'runner') for (const c of S.cores.slice()) { c.acc += TICK; if (c.acc >= cfg.step - 1e-9) { c.acc -= cfg.step; runnerStep(c); } }
     if (hard()) {
       if (S.wards < S.wardsMax) { S.regen += TICK; if (S.regen >= (cfg.regen || 8)) { S.regen = 0; S.wards++; } } else S.regen = 0;
       captureCheck();
@@ -638,14 +743,14 @@ function create(rng = Math.random) {
     for (let f = 0; f < 6; f++) if (S.vis[f]) S.watch[f] += dt;
     for (let i = 0; i < S.n; i++) if (corrupt(S.s[i])) S.dwell[S.g.tiles[i].f] += dt;
     S.acc += dt;
-    while (S.acc >= TICK && !S.over) { S.acc -= TICK; tick(); }
+    while (S.acc >= TICK && !S.over) { S.acc -= TICK; tick(); snap(); }
   }
 
   function turn(dir) {
     S.M = mul(TURN_R[dir], S.M).map(r => r.map(v => Math.round(v)));
     refreshVis(); S.stats.turns++;
     const run = S.cores.find(c => c.runs && !c.dead && visT(c.i));
-    if (run) { msg(S.spotted ? '<b>Found it again.</b> Hit it!' : `<b>There’s ${run.kind === 'twin' ? 'a twin' : run.kind === 'heart' ? 'the heart' : 'the source'}.</b> Tap it before it slips away.`); S.spotted = true; }
+    if (run && !S.cfg.lag) { msg(S.spotted ? '<b>Found it again.</b> Hit it!' : `<b>There’s ${run.kind === 'twin' ? 'a twin' : run.kind === 'heart' ? 'the heart' : 'the source'}.</b> Tap it before it slips away.`); S.spotted = true; }
     else if (S.mode === 'worm' && visT(S.worm[0])) msg('You’re watching its <b>head</b>. It’s frozen while you look.');
   }
 
@@ -666,7 +771,14 @@ function create(rng = Math.random) {
     }
     if (c.kind === 'twin' && c.dead) { fx(i, 'deny'); msg('That one’s down. <b>Find its twin</b> before it revives.'); return; }
     c.hp--; S.stats.hits++; fx(i, 'hit'); S.dirty.add(i);
-    if (c.hp > 0) { msg(`<b>${c.hp}</b> more ${c.hp === 1 ? 'hit' : 'hits'}.`); return; }
+    if (c.hp > 0 && c.kind !== 'runner') { msg(`<b>${c.hp}</b> more ${c.hp === 1 ? 'hit' : 'hits'}.`); return; }
+    if (c.kind === 'runner') {
+      if (c.hp > 0) { if (S.cfg.flip) c.d = c.d.map(v => -v); msg(`<b>Hit.</b> ${c.hp} more${S.cfg.flip ? '. It <b>reversed</b>.' : '.'}`); return; }
+      removeCore(c); setS(i, 0); fx(i, 'zap');
+      const left = S.cores.filter(k => k.kind === 'runner');
+      if (left.length) { msg('<b>One down.</b> The other is still running.'); return; }
+      end(S.cfg.final ? 'ending' : 'win'); return;
+    }
     if (c.kind === 'twin') {
       c.dead = true; c.deadT = 0;
       const other = S.cores.find(k => k !== c && k.kind === 'twin');
@@ -682,7 +794,7 @@ function create(rng = Math.random) {
     const v = S.s[i];
     if (v === 1) {
       if (hard()) { fx(i, 'deny'); msg('It’s hardened. <b>Wall it in</b> with wards on clean tiles.'); return; }
-      setS(i, 0); S.stats.purged++; fx(i, 'zap');
+      setS(i, 0); S.stats.purged++; fx(i, 'zap'); S.purgedAt[i] = S.t;
       if ((S.mode === 'purge' && !S.cores.length) || S.mode === 'invert') { if (rotCount() === 0) end('win'); }
     } else if (v === 0) {
       if (!hard()) return;
@@ -695,7 +807,7 @@ function create(rng = Math.random) {
     else if (v === 4 || v === 5) { fx(i, 'deny'); msg('You can’t cut it. <b>Trap its head</b> so it has nowhere to go.'); }
   }
 
-  return {start, update, tap, turn, state: () => S, reach, room, count, rotCount, groups, visT, hard, shielded, drain() { const e = S.events; S.events = []; return e; }};
+  return {start, update, tap, turn, view, ahead, state: () => S, reach, room, count, rotCount, groups, visT, hard, shielded, drain() { const e = S.events; S.events = []; return e; }};
 }
 
 return {create, geo, CHAPTERS, CUBES, FACE_N, CAM, TURN_R, app, mul, I3, TICK};
@@ -707,12 +819,13 @@ if (typeof module !== 'undefined') module.exports = CTC;
 // Original generative ambient score, synthesized live with Web Audio. Nothing is sampled or copied:
 // slow pads in D minor, a low drone, sparse glassy plucks through delay and reverb,
 // and a heartbeat that rises with the corruption. Chapter close resolves to D major.
+// Chapter 2 drops the key to B minor, stretches the echo, and puts a slow tape wobble on everything, like a late, worn feed.
 const SND = (() => {
   const AC = typeof window !== 'undefined' && (window.AudioContext || window.webkitAudioContext);
-  let ctx = null, master, music, sfxBus, padF, padG, droneG, pluckG, revIn, dlyIn;
+  let ctx = null, master, music, sfxBus, padF, padG, droneG, pluckG, revIn, dlyIn, dly, wob, book = 1, tr = 0;
   let muted = false, started = false, intensity = 0, target = 0, mood = 'menu', nextT = 0, step = 0, chordI = 0, walk = 5, timer = null, closing = false;
   const BPM = 66, E8 = 60 / BPM / 2, BAR = 16;
-  const hz = m => 440 * Math.pow(2, (m - 69) / 12);
+  const hz = m => 440 * Math.pow(2, (m + tr - 69) / 12);
   const rnd = Math.random;
   const MINOR = [[50, 57, 65, 69, 76], [46, 53, 62, 65, 69], [45, 53, 60, 64, 67], [48, 55, 62, 64, 69]];
   const MAJOR = [[50, 57, 66, 69, 76], [43, 50, 59, 62, 66], [45, 52, 61, 64, 69], [50, 57, 62, 66, 74]];
@@ -734,7 +847,8 @@ const SND = (() => {
     const rev = ctx.createConvolver(); rev.buffer = impulse(3.8, 2.6);
     const revOut = ctx.createGain(); revOut.gain.value = .55; rev.connect(revOut); revOut.connect(master);
     revIn = ctx.createGain(); revIn.connect(rev);
-    const dly = ctx.createDelay(2); dly.delayTime.value = E8 * 3;
+    dly = ctx.createDelay(2); dly.delayTime.value = E8 * (book === 2 ? 4 : 3);
+    const wl = ctx.createOscillator(); wl.frequency.value = .23; wob = ctx.createGain(); wob.gain.value = book === 2 ? 11 : 0; wl.connect(wob); wl.start();
     const fb = ctx.createGain(); fb.gain.value = .38;
     const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2200;
     dly.connect(lp); lp.connect(fb); fb.connect(dly);
@@ -759,7 +873,7 @@ const SND = (() => {
       g.connect(padF);
       [['sawtooth', -7], ['triangle', 6]].forEach(([type, det]) => {
         const o = ctx.createOscillator(); o.type = type; o.frequency.value = hz(m); o.detune.value = det + (rnd() - .5) * 4;
-        o.connect(g); o.start(t); o.stop(t + dur + 7);
+        wob.connect(o.detune); o.connect(g); o.start(t); o.stop(t + dur + 7);
       });
     });
   }
@@ -767,7 +881,7 @@ const SND = (() => {
     const f = hz(m), g = ctx.createGain();
     g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.11 * v, t + .008); g.gain.exponentialRampToValueAtTime(.0006, t + 2.6);
     g.connect(bus || pluckG);
-    const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.value = f; o.connect(g); o.start(t); o.stop(t + 2.8);
+    const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.value = f; wob.connect(o.detune); o.connect(g); o.start(t); o.stop(t + 2.8);
     const o2 = ctx.createOscillator(); o2.type = 'sine'; o2.frequency.value = f * 2.005;
     const g2 = ctx.createGain(); g2.gain.setValueAtTime(.35, t); g2.gain.exponentialRampToValueAtTime(.001, t + .7);
     o2.connect(g2); g2.connect(g); o2.start(t); o2.stop(t + .8);
@@ -790,7 +904,7 @@ const SND = (() => {
     const prog = closing ? MAJOR : MINOR, sc = closing ? SC_MAJ : SC_MIN;
     if (s % BAR === 0) { pad(prog[chordI % prog.length], t, BAR * E8); chordI++; }
     const play = mood === 'play';
-    let dens = closing ? .5 : mood === 'pause' ? .05 : .13 + intensity * .32;
+    let dens = (closing ? .5 : mood === 'pause' ? .05 : .13 + intensity * .32) * (book === 2 && !closing ? .8 : 1);
     if (s % 2) dens *= .5;
     if (rnd() < dens) {
       const moves = [-2, -1, -1, 0, 1, 1, 2];
@@ -839,6 +953,11 @@ const SND = (() => {
     setIntensity(x) { target = Math.max(0, Math.min(1, x || 0)); },
     hidden(h) { if (!ctx || muted) return; try { h ? ctx.suspend() : (ctx.resume(), loop()); } catch (e) {} },
     chapter(on) { closing = !!on; if (on) { chordI = 0; walk = 3; } },
+    setBook(b) {
+      b = b === 2 ? 2 : 1; if (b === book && !closing) return;
+      book = b; tr = b === 2 ? -3 : 0; closing = false;
+      if (ctx) { ramp(wob.gain, b === 2 ? 11 : 0, 1); ramp(dly.delayTime, E8 * (b === 2 ? 4 : 3), .5); }
+    },
     sfx(kind) {
       if (!ctx || muted || ctx.state !== 'running') return;
       const t = ctx.currentTime + .01, sc = SC_MIN;
@@ -850,6 +969,7 @@ const SND = (() => {
         else if (kind === 'wither') noise(t, .35, 900, 200, .05);
         else if (kind === 'deny') { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'triangle'; o.frequency.value = 110; g.gain.setValueAtTime(.08, t); g.gain.exponentialRampToValueAtTime(.001, t + .15); o.connect(g); g.connect(sfxBus); o.start(t); o.stop(t + .2); }
         else if (kind === 'turn') noise(t, .32, 380, 1500, .035);
+        else if (kind === 'static') noise(t, .5, 2500, 900, .05);
       } catch (e) {}
     },
     mutation() {
@@ -877,6 +997,8 @@ const E = CTC.create();
 const $ = id => document.getElementById(id);
 const cubeEl = $('cube');
 const SAVE = 'capture-the-cube-v2';
+// Development build: every chapter and part is open. Set to false for release to restore locked progression.
+const DEV_UNLOCK = true;
 
 // ---------- story ----------
 const INTRO = [
@@ -884,11 +1006,17 @@ const INTRO = [
   'You’re the night Watcher. Turn the Cube, purge what you find, and don’t let it take half.',
 ];
 // Chapter 1 is the whole current game; its seven parts are the engine's CHAPTERS. Later chapters each change what you can see.
-const BOOK = {num: 1, name: 'The Night Shift', sight: 'It grows where you aren’t looking.'};
-const LATER = [
-  {num: 2, name: 'The Lower Ring', sight: 'Its only camera runs two seconds late.'},
-  {num: 3, name: '???', sight: 'Not recovered yet.'},
+const BOOKS = [
+  {num: 1, name: 'The Night Shift', sight: 'It grows where you aren’t looking.', intro: INTRO},
+  {num: 2, name: 'The Lower Ring', sight: 'Its only camera runs two seconds late.', intro: [
+    'Under Lattice Station, in a bay nobody has opened in eleven years, <b>Cube Two</b> is awake.',
+    'There’s one camera on it, and the signal takes the long way up. <b>Everything you see already happened.</b> Aim at where things are, not where they look.']},
 ];
+const LATER = [{num: 3, name: 'Lights Out', sight: 'You only see what your light touches.'}];
+const bookOf = i => CHAPTERS[CUBES[i].ch].book || 1;
+const bookIdx = b => CUBES.filter(c => (CHAPTERS[c.ch].book || 1) === b).map(c => c.idx);
+const posIn = i => { const l = bookIdx(bookOf(i)); return [l.indexOf(i) + 1, l.length]; };
+const cubeOf = i => { const [k, n] = posIn(i); return `Cube ${k} of ${n}`; };
 // One archive fragment per cube, recovered when you capture it. Read in order they tell how the rot began and where it leads.
 const FRAGS = [
   ['Shift log · Watcher Ines · Night 1', 'Turned it all night. Nothing on it. Easiest job on the station.'],
@@ -916,6 +1044,18 @@ const FRAGS = [
   ['Engineer Okafor', 'If it grows in what we ignore, Cube Two has been ignored for eleven years.'],
   ['Shift log · Teo · last entry', 'Whoever takes the next shift: don’t turn left first. It knows.'],
   ['Recovered from the heart', 'One access record. Location: Lower Ring, Cube Two. Last watched: eleven years ago. Status: awake.'],
+  // Chapter 2: The Lower Ring
+  ['Lower Ring · door log', 'Bay two door opened. First time in 4,012 days.'],
+  ['Engineer Okafor', 'The feed is late because the signal goes the long way, through every relay the station ever built. Nobody shortened it. Nobody had to.'],
+  ['Shift log · Hale · eleven years ago', 'Watched it all night through the feed. Every time I hit it, it was already somewhere else.'],
+  ['Engineer Okafor', 'It moves in straight lines down here. It doesn’t need to hide. It knows we’re looking at the past.'],
+  ['Incident report · sealed', 'Watcher Hale reports the corruption “turned corners when I wasn’t expecting it.” Recommend rest leave.'],
+  ['Shift log · Hale', 'It doubled back on me tonight. Two seconds is a long time to be wrong.'],
+  ['Maintenance · bay two', 'Feed drops out for a few seconds at a time. Cause unknown. Filed as ticket 4410. Closed the same day.'],
+  ['Shift log · Hale', 'When the feed drops I count. One, two. Then I tap where I think it is. I’m right more often than I should be.'],
+  ['Director’s order · eleven years ago', 'Bay two goes dark tonight. Lights off, door sealed, feed left running. Nobody watches it.'],
+  ['Engineer Okafor', 'It isn’t copying us anymore. It’s copying him. Hale was the last one to watch it, so it moves the way he did.'],
+  ['Recovered from Cube Two', 'A note in Hale’s handwriting, scanned in the night they sealed the bay: “If anyone ever wakes it, keep the lights on.”'],
 ];
 // Gentle hints from CONTROL, shown when a cube is lost and in the pause menu.
 const HINTS = {
@@ -927,8 +1067,14 @@ const HINTS = {
   twins: ['Find both twins before you hit either one. Then break them back to back.', 'Once one twin is down the clock is short. Turn straight toward the other.'],
   invert: ['Turn less. Every side you reveal starts growing.', 'Clear one view completely before you turn to the next.'],
   heart: ['Roots, then a seal, then a chase. Each phase uses something you already know.', 'In the chase the damage stays. Keep turning toward the side you’ve watched least.'],
+  lag: ['What you see happened a moment ago, so new rot shows up late. Check each side twice before you move on.', 'Your own purges show up right away. Everything else is late.'],
+  ghost: ['By the time the source shows up on the feed, it’s been in view a while. Hit it the moment you see it.', 'It runs to the side you watch least. Turn there early and wait for it.'],
+  runner: ['It moves one tile per beat. Count how many beats fit in the delay, and tap that many tiles ahead of it.', 'Its faint trail shows which way it’s heading. It goes straight over the edges onto the next side.'],
+  blackout: ['The blackouts come on a rhythm. Notice where things are just before the feed drops.', 'You can still tap in the dark. A tap on the right tile still lands.'],
+  echoes: ['They don’t revive each other. Pick one and stay on it until it’s down.', 'Keep an eye on the corruption meter. If it gets close, purge for a bit, then go back to hunting.'],
 };
-const hintKey = cfg => cfg.mode === 'purge' && !cfg.source ? 'spread' : cfg.mode;
+const hintKey = cfg => cfg.lag ? (cfg.mode === 'runner' ? (cfg.runners > 1 ? 'echoes' : cfg.blackout ? 'blackout' : 'runner') : cfg.source ? 'ghost' : cfg.blackout ? 'blackout' : cfg.mode === 'purge' ? 'lag' : cfg.mode)
+  : cfg.mode === 'purge' && !cfg.source ? 'spread' : cfg.mode;
 const PARTNUM = ['P', 'I', 'II', 'III', 'IV', 'V', 'VI'];
 // A slower, kinder version of a cube, offered after two losses in a row.
 const ease = cfg => Object.assign({}, cfg, {p: cfg.p * .7, q: cfg.q ? cfg.q * .7 : cfg.q, step: cfg.step ? cfg.step * 1.3 : cfg.step,
@@ -964,9 +1110,29 @@ const MUT = {
     diag: [['.ww.', 'wtRw', '.ww.']], cap: 'Phase 2 of 3.'},
   heart3: {num: 'The heart is mutating', name: 'Bare Heart',
     changed: 'The shell broke. The heart is exposed, and it runs to the side you’ve <b>watched least</b>.',
-    todo: () => `Hit it ${CUBES[CUBES.length - 1].heartHits} times. Damage stays when it runs. The rot is soft again.`,
+    todo: () => `Hit it ${CUBES.find(c => c.mode === 'heart').heartHits} times. Damage stays when it runs. The rot is soft again.`,
     diag: [['.r.', 'rtr', '.r.']], cap: 'Phase 3 of 3. Finish it.'},
+  lag: {num: 'Fault I', name: 'Delay', h2: 'The feed is <em>late</em>', det: true,
+    changed: 'You’re watching Cube Two through a camera that runs <b>behind</b>. Everything on your screen already happened.',
+    todo: 'Purge it as usual. New rot shows up late, but your own purges show up right away. The badge on the feed shows how far behind it is.',
+    diag: [['....', '.r..', '....'], ['....', '.rr.', '..r.']], cap: 'What the feed shows, and what’s really there now.'},
+  runner: {num: 'Fault II', name: 'The Runner',
+    changed: 'It pulled into a single <b>runner</b> that moves one tile at a steady beat, in straight lines around the Cube.',
+    todo: 'Tap where it is now, not where you see it. Count its steps, lead it across the delay, and break it.',
+    diag: [['qqQ.x.']], cap: 'Its trail, where the feed shows it, and where it really is.'},
+  blackout: {num: 'Fault III', name: 'Signal Lost', h2: 'Signal <em>lost</em>', det: true,
+    changed: 'The feed keeps <b>dropping to static</b> for a few seconds at a time, on a rhythm.',
+    todo: 'Remember where things were. Your taps still land in the dark.',
+    diag: [['rr..', '.Q..'], ['zzzz', 'zzzz']], cap: 'Count the beats. Tap from memory.'},
+  echoes: {num: 'Fault IV', name: 'Echoes',
+    changed: 'It split into <b>two runners</b> on two different paths.',
+    todo: 'Break both. They don’t bring each other back, so take them one at a time.',
+    diag: [['qQ..x'], ['x..Qq']], cap: 'Two paths, two delays to lead.'},
 };
+const ENDING2 = [
+  'The two echoes met in the middle of Cube Two and stopped. For a moment the feed caught up, and you saw the Cube as it really was: clean.',
+  'Behind you, the bay door opened. Director Hale stood in the doorway, eleven years late, and asked if you had kept the lights on.',
+];
 const ENDING = [
   'The heart came apart into ordinary tiles: logs nobody read, alarms nobody answered, the back sides of a thousand screens.',
   'It never came from outside. It grew in the station’s blind spots, the places that went unwatched long enough to rot, and it learned from the one habit everyone has: looking where they already look.',
@@ -976,6 +1142,7 @@ const ENDING = [
 let save = {max: 0, cur: 0, all: false, found: [], mute: false, done: false};
 try { const v = JSON.parse(localStorage.getItem(SAVE) || 'null'); if (v && typeof v.max === 'number') save = Object.assign(save, v); } catch (e) {}
 if (!Array.isArray(save.found)) save.found = [];
+const allOpen = () => DEV_UNLOCK || save.all;
 const persist = () => { try { localStorage.setItem(SAVE, JSON.stringify(save)); } catch (e) {} };
 const losses = {};
 
@@ -1028,32 +1195,46 @@ const fmt = s => `${Math.floor(s / 60)}:${(s % 60).toFixed(1).padStart(4, '0')}`
 const say = html => { $('status').innerHTML = html; };
 const cfgOf = i => CUBES[i];
 
+// In Chapter 2 the screen shows the late feed (FV), not the live state. During a blackout it shows nothing.
+let FV = null, dark = false, trail = new Set();
+const lagOn = () => S && S.cfg.lag && !S.over;
+function feedFrame() {
+  FV = lagOn() ? E.view() : null;
+  const b = S && S.cfg.blackout;
+  dark = !!(b && lagOn() && (S.t % b[0]) >= b[0] - b[1]);
+  trail = new Set(); if (FV) FV.cores.forEach(c => c.trail && c.trail.forEach(j => trail.add(j)));
+}
 function render(i) {
-  const b = tileEls[i], v = S.s[i], c = S.coreAt.get(i);
+  const b = tileEls[i];
+  const st = FV ? FV.s : S.s, v = dark ? 0 : st[i], c = FV ? FV.core.get(i) : S.coreAt.get(i);
+  const shieldedV = j => FV ? S.g.NB[j].some(x => FV.s[x] === 1 || FV.s[x] === 2) : E.shielded(j);
   let cls = 'tile', k = '', label = 'Clean tile';
-  if (v === 1) { cls += E.hard() ? ' rot hard' : ' rot'; if (S.fresh.has(i)) cls += ' new'; label = E.hard() ? 'Hardened corrupted tile' : 'Corrupted tile'; }
+  if (v === 1) { cls += E.hard() ? ' rot hard' : ' rot'; if (!FV && S.fresh.has(i)) cls += ' new'; label = E.hard() ? 'Hardened corrupted tile' : 'Corrupted tile'; }
   else if (v === 2 && c) {
     cls += ' core ' + c.kind;
-    if (c.kind === 'root') { const sh = E.shielded(i); if (sh) cls += ' shield'; k = 'root'; label = sh ? 'Shielded root' : 'Exposed root, tap to break'; }
+    if (c.kind === 'runner') { const live = S.cores.find(x => x.id === c.id), hp = live ? live.hp : 0; k = 'hp' + hp + '/' + c.max; label = `Runner as the feed shows it, ${hp} hits left`; }
+    else if (c.kind === 'root') { const sh = shieldedV(i); if (sh) cls += ' shield'; k = 'root'; label = sh ? 'Shielded root' : 'Exposed root, tap to break'; }
     else if (c.kind === 'heart' && S.phase < 3) { cls += ' sleeping'; k = 'sleep'; label = 'The heart, protected'; }
     else if (c.dead) { cls += ' dead'; k = 'dead'; label = 'Broken twin'; }
     else { k = 'hp' + c.hp + '/' + c.max; label = `${c.kind === 'twin' ? 'Twin' : c.kind === 'heart' ? 'Heart' : 'Source'}, ${c.hp} hits left`; }
   }
+  else if (v === 0 && !dark && trail.has(i)) cls += ' trail';
   else if (v === 3) { cls += ' ward'; k = 'ward'; label = 'Ward, tap to pick up'; }
   else if (v === 4) { cls += ' worm'; label = 'Worm body'; }
   else if (v === 5) { cls += ' worm head'; k = 'eye'; label = 'Worm head'; }
-  b.className = cls;
+  if (b._c !== cls) { b._c = cls; b.className = cls; }
   if (b.dataset.k !== k) {
     b.dataset.k = k;
+    const hpOf = () => { const m = k.match(/^hp(\d+)\/(\d+)/); return m ? {hp: +m[1], max: +m[2]} : c; };
     if (k === 'root') b.innerHTML = svg('root');
     else if (k === 'ward') b.innerHTML = svg('ward');
     else if (k === 'eye') b.innerHTML = svg('eye');
-    else if (k.startsWith('hp')) b.innerHTML = c.max <= 6 ? `<div class="pips">${Array.from({length: c.max}, (_, n) => `<i class="${n < c.hp ? 'on' : ''}"></i>`).join('')}</div>` : `<span class="hp">${c.hp}</span>`;
+    else if (k.startsWith('hp')) { const h = hpOf(); b.innerHTML = h.max <= 6 ? `<div class="pips">${Array.from({length: h.max}, (_, n) => `<i class="${n < h.hp ? 'on' : ''}"></i>`).join('')}</div>` : `<span class="hp">${h.hp}</span>`; }
     else b.innerHTML = '';
   }
-  b.setAttribute('aria-label', label);
+  if (b._l !== label) { b._l = label; b.setAttribute('aria-label', label); }
 }
-function renderAll() { for (let i = 0; i < S.n; i++) render(i); S.dirty.clear(); S.fresh.clear(); }
+function renderAll() { feedFrame(); for (let i = 0; i < S.n; i++) render(i); S.dirty.clear(); S.fresh.clear(); }
 function refreshFaces() {
   faceEls.forEach((el, f) => { el.classList.toggle('away', !S.vis[f]); });
   tileEls.forEach((b, i) => { b.tabIndex = S.vis[S.g.tiles[i].f] ? 0 : -1; });
@@ -1081,6 +1262,12 @@ function goal() {
     return ['Break both twins together', S.cores.map(c => c.hp).join(' · ') + ' hits'];
   }
   if (m === 'invert') return ['Purge it all. It grows where you look', `${rot} left`];
+  if (m === 'runner') {
+    const rs = S.cores.filter(c => c.kind === 'runner');
+    if (rs.length > 1) return ['Break both runners', rs.map(c => c.hp).join(' · ') + ' hits'];
+    if (S.cfg.runners > 1) return ['One runner left. Lead it', `${rs[0] ? rs[0].hp : 0} hits`];
+    return ['Tap where it is now, not where you see it', `${rs[0] ? rs[0].hp : 0} ${rs[0] && rs[0].hp === 1 ? 'hit' : 'hits'}`];
+  }
   if (m === 'heart') {
     if (S.phase === 1) { const n = S.cores.filter(c => c.kind === 'root').length; return ['Break the heart’s roots', `${n} ${n === 1 ? 'root' : 'roots'}`]; }
     if (S.phase === 2) return ['Seal the cluster around the heart', wardsN()];
@@ -1111,10 +1298,13 @@ function startCube(i, eased) {
   cubeEl.style.transform = m3d(S.M);
   turning = null; alerted = !cfg.alert || alertSeen.has(i); alertSeen.add(i);
   $('stage').classList.toggle('inverted', cfg.mode === 'invert');
-  $('lvl').innerHTML = `<b>${CHAPTERS[cfg.ch].name}</b><span>Ch ${BOOK.num} · Cube ${i + 1} of ${CUBES.length}${cfg.eased ? ' · gentle' : ''}</span>`;
+  $('lvl').innerHTML = `<b>${CHAPTERS[cfg.ch].name}</b><span>Ch ${bookOf(i)} · ${cubeOf(i)}${cfg.eased ? ' · gentle' : ''}</span>`;
+  SND.setBook(bookOf(i));
+  $('stage').classList.toggle('feed', !!cfg.lag); $('stage').classList.remove('dark'); lastFeed = '';
+  if (!runStats || runStats.book !== bookOf(i)) runStats = {book: bookOf(i), t: 0, cubes: 0, purged: 0};
   renderAll(); refreshFaces(); E.drain(); lastGoal = '';
-  const first = {purge: cfg.source ? 'The source is on a side you can’t see. <b>Turn the cube</b> to find it.' : 'It’s spreading on the sides you can’t see. <b>Turn the cube</b> to find it.',
-    roots: 'Something is <b>digging in</b> on the far sides.', seal: 'Find the clusters. <b>Wall them in.</b>', worm: 'It’s moving out of sight. <b>Find its head.</b>',
+  const first = {purge: cfg.lag && !cfg.source ? 'The feed is coming in late. <b>Find the rot</b> and purge it.' : cfg.source ? 'The source is on a side you can’t see. <b>Turn the cube</b> to find it.' : 'It’s spreading on the sides you can’t see. <b>Turn the cube</b> to find it.',
+    roots: cfg.lag ? 'It’s been <b>dug in</b> down here for years.' : 'Something is <b>digging in</b> on the far sides.', runner: 'It’s out there, running. <b>Find its trail.</b>', seal: 'Find the clusters. <b>Wall them in.</b>', worm: 'It’s moving out of sight. <b>Find its head.</b>',
     twins: 'Two signals on the far sides. <b>Find both.</b>', invert: 'Careful. <b>Whatever you see starts growing.</b>', heart: 'The heart is out of sight, under its roots.'}[cfg.mode];
   say(first);
   updateHud();
@@ -1125,7 +1315,7 @@ function alertPanel(key) {
   const grid = rows => `<div class="g" style="grid-template-columns:repeat(${rows[0].length},18px)">${rows.join('').split('').map(ch => `<i class="${ch === '.' ? '' : ch}"></i>`).join('')}</div>`;
   const diag = M.diag.map(grid).join('<span class="arrow" aria-hidden="true">→</span>');
   const todo = typeof M.todo === 'function' ? M.todo() : M.todo;
-  return `<div class="eyebrow">${M.num}${M.num.startsWith('Mutation') ? ' detected' : ''}</div><h2>It has <em>mutated</em></h2><div class="mname">${M.name}</div>
+  return `<div class="eyebrow">${M.num}${M.num.startsWith('Mutation') || M.det ? ' detected' : ''}</div><h2>${M.h2 || 'It has <em>mutated</em>'}</h2><div class="mname">${M.name}</div>
     <div class="rule"><h3>What changed</h3><p>${M.changed}</p></div>
     <div class="rule todo"><h3>To stop it</h3><p>${todo}</p></div>
     <div class="diag" aria-hidden="true">${diag}</div><div class="diag-cap">${M.cap}</div>
@@ -1151,56 +1341,77 @@ function show(html, o = {}) {
   if (o.bind) o.bind(bind);
   const go = $('go'); if (go) go.focus();
 }
+const partsOf = b => CHAPTERS.map((c, k) => k).filter(k => (CHAPTERS[k].book || 1) === b);
+const partNum = ch => { const b = CHAPTERS[ch].book || 1, k = partsOf(b).indexOf(ch); return b === 1 ? PARTNUM[k] : PARTNUM[k + 1]; };
+const firstOfBook = b => bookIdx(b)[0];
 function cubeCard(i) {
   playing = false; cur = i; save.cur = i; persist();
-  const cfg = cfgOf(i), ch = CHAPTERS[cfg.ch];
+  const cfg = cfgOf(i), ch = CHAPTERS[cfg.ch], b = bookOf(i);
   const prevN = i > 0 ? cfgOf(i - 1).N : 3;
   const grow = cfg.N !== prevN ? `<p>The Cube is now <b>${cfg.N}×${cfg.N}</b> on every side. Half of it is <b>${3 * cfg.N * cfg.N}</b> tiles.</p>` : '';
-  show(`<div class="eyebrow">Chapter ${BOOK.num} · ${ch.label} · Cube ${i + 1} of ${CUBES.length}</div>
+  show(`<div class="eyebrow">Chapter ${b} · ${ch.label} · ${cubeOf(i)}</div>
     <h2><em>${cfg.title}</em></h2><p class="control">${cfg.beat}</p>${grow}
-    <div class="btns"><button class="go" id="go">Start cube ${i + 1}</button><button class="ghost" id="chapters">Chapters</button></div>`,
+    <div class="btns"><button class="go" id="go">Start cube ${posIn(i)[0]}</button><button class="ghost" id="chapters">Chapters</button></div>`,
     {go: () => startCube(i)});
 }
+// The title page of a chapter, shown before its first cube
+function showBookIntro(b) {
+  playing = false; SND.setBook(b);
+  const B = BOOKS[b - 1], f = firstOfBook(b);
+  cur = f; save.cur = f; save.max = Math.max(save.max, f); persist();
+  show(`<div class="eyebrow">Chapter ${b}</div><h2 class="title-h"><em>${B.name}</em></h2>
+    ${B.intro.map(t => `<p>${t}</p>`).join('')}
+    <div class="btns"><button class="go" id="go">Begin chapter ${b}</button><button class="ghost" id="chapters">Chapters</button></div>`,
+    {go: () => cubeCard(f)});
+}
+const isBookStart = i => i > 0 && firstOfBook(bookOf(i)) === i;
 function showTitle() {
   playing = false;
+  const b = bookOf(save.cur), B = BOOKS[b - 1];
+  SND.setBook(b);
   const resume = save.cur > 0;
   const arch = save.found.length ? `<button class="ghost" id="archive">Archive · ${save.found.length} of ${CUBES.length}</button>` : '';
-  show(`<div class="eyebrow">Chapter ${BOOK.num} · ${BOOK.name}</div><h2 class="title-h">Capture the <em>Cube</em></h2>
-    ${INTRO.map(t => `<p>${t}</p>`).join('')}
+  show(`<div class="eyebrow">Chapter ${b} · ${B.name}</div><h2 class="title-h">Capture the <em>Cube</em></h2>
+    ${B.intro.map(t => `<p>${t}</p>`).join('')}
     <p class="howto">Tap <span class="key r"></span>corruption to purge it. Swipe the Cube or use the arrows to turn it. Every turn shows you one side and hides another.</p>
-    <div class="btns"><button class="go" id="go">${resume ? `Continue · Cube ${save.cur + 1}` : 'Begin the shift'}</button>
+    <div class="btns"><button class="go" id="go">${resume ? (isBookStart(save.cur) ? `Begin chapter ${b}` : `Continue · Chapter ${b}, ${cubeOf(save.cur).toLowerCase()}`) : 'Begin the shift'}</button>
     <div class="row2">${resume ? '<button class="ghost" id="restart">Start over</button>' : ''}<button class="ghost" id="chapters">Chapters</button>${arch}</div>
     <button class="linkish" id="snd2"></button></div>`,
-    {go: () => cubeCard(save.cur), bind: b => b('restart', () => cubeCard(0))});
+    {go: () => isBookStart(save.cur) ? showBookIntro(b) : cubeCard(save.cur), bind: bb => bb('restart', () => { SND.setBook(1); cubeCard(0); })});
 }
 function showChapters() {
   playing = false;
   const firstOf = ch => CUBES.findIndex(c => c.ch === ch);
-  const rows = CHAPTERS.map((c, k) => {
-    const f = firstOf(k), lastI = CUBES.length - 1 - [...CUBES].reverse().findIndex(x => x.ch === k);
-    const open = save.all || f <= save.max;
-    const range = f === lastI ? `Cube ${f + 1}` : `Cubes ${f + 1}–${lastI + 1}`;
-    return `<button class="chap" id="ch${k}" ${open ? '' : 'disabled'}><span class="num">${PARTNUM[k]}</span>
+  const row = k => {
+    const c = CHAPTERS[k], f = firstOf(k), lastI = CUBES.length - 1 - [...CUBES].reverse().findIndex(x => x.ch === k);
+    const open = allOpen() || f <= save.max;
+    const a = posIn(f)[0], z = posIn(lastI)[0];
+    const range = f === lastI ? `Cube ${a}` : `Cubes ${a}–${z}`;
+    return `<button class="chap" id="ch${k}" ${open ? '' : 'disabled'}><span class="num">${partNum(k)}</span>
       <span class="nm">${c.name}<small>${c.label} · ${range}${open ? '' : ' · locked'}</small></span><span class="sz">${c.N}×${c.N}</span></button>`;
-  }).join('');
-  const later = LATER.map((c, k) => `<div class="book later"><span class="bnum">${c.num}</span><span class="nm">${c.name}<small>${c.sight}</small></span><span class="tag">${k === 0 ? 'Coming next' : 'Locked'}</span></div>`).join('');
+  };
+  const done = b => b === 1 ? save.done : save.done2;
+  const books = BOOKS.map(B => `<div class="book"><span class="bnum">${B.num}</span><span class="nm">${B.name}<small>${B.sight}${done(B.num) ? ' · complete' : ''}</small></span></div>
+    <div class="chaps">${partsOf(B.num).map(row).join('')}</div>`).join('');
+  const later = LATER.map(c => `<div class="book later"><span class="bnum">${c.num}</span><span class="nm">${c.name}<small>${c.sight}</small></span><span class="tag">Coming next</span></div>`).join('');
   show(`<div class="eyebrow">Chapters</div><h2>Pick a <em>shift</em></h2>
-    <div class="book"><span class="bnum">${BOOK.num}</span><span class="nm">${BOOK.name}<small>${BOOK.sight}${save.done ? ' · complete' : ''}</small></span></div>
-    <div class="chaps">${rows}</div>${later}
-    <div class="btns"><div class="row2"><button class="ghost" id="back">Back</button>${save.found.length ? `<button class="ghost" id="archive">Archive · ${save.found.length}</button>` : ''}</div>${save.all ? '' : '<button class="linkish" id="unlock">Unlock every part to preview</button>'}</div>`,
+    ${books}${later}
+    <div class="btns"><div class="row2"><button class="ghost" id="back">Back</button>${save.found.length ? `<button class="ghost" id="archive">Archive · ${save.found.length}</button>` : ''}</div>${DEV_UNLOCK ? '<p class="howto">Test build: every chapter is open.</p>' : save.all ? '' : '<button class="linkish" id="unlock">Unlock every part to preview</button>'}</div>`,
     {back: showChapters, bind: b => {
-      CHAPTERS.forEach((c, k) => b('ch' + k, () => cubeCard(firstOf(k))));
+      CHAPTERS.forEach((c, k) => b('ch' + k, () => { const f = firstOf(k); SND.setBook(bookOf(f)); isBookStart(f) && !save.found.includes(f) ? showBookIntro(bookOf(f)) : cubeCard(f); }));
       b('back', () => S ? (playing ? resumeFromMenu() : showTitle()) : showTitle());
       b('unlock', () => { save.all = true; persist(); showChapters(); });
     }});
   const first = document.querySelector('.chap:not(:disabled)'); if (first) first.focus();
 }
 function showArchive(back) {
-  const items = FRAGS.map(([who, txt], i) => save.found.includes(i)
-    ? `<li><span class="fn">${String(i + 1).padStart(2, '0')}</span><div><b>${who}</b><p>${txt}</p></div></li>`
-    : `<li class="missing"><span class="fn">${String(i + 1).padStart(2, '0')}</span><div><b>Not recovered</b><p>Capture cube ${i + 1} to recover it.</p></div></li>`).join('');
-  show(`<div class="eyebrow">Chapter ${BOOK.num} · Archive · ${save.found.length} of ${CUBES.length}</div><h2>What the Cube <em>remembers</em></h2>
-    <ol class="archive">${items}</ol>
+  const item = i => { const [who, txt] = FRAGS[i], [k] = posIn(i); return save.found.includes(i)
+    ? `<li><span class="fn">${String(k).padStart(2, '0')}</span><div><b>${who}</b><p>${txt}</p></div></li>`
+    : `<li class="missing"><span class="fn">${String(k).padStart(2, '0')}</span><div><b>Not recovered</b><p>Capture this cube to recover it.</p></div></li>`; };
+  const groups = BOOKS.filter(B => B.num === 1 || bookIdx(B.num).some(i => save.found.includes(i)) || allOpen())
+    .map(B => `<li class="ahead">Chapter ${B.num} · ${B.name}</li>${bookIdx(B.num).map(item).join('')}`).join('');
+  show(`<div class="eyebrow">Archive · ${save.found.length} of ${CUBES.length} recovered</div><h2>What the Cube <em>remembers</em></h2>
+    <ol class="archive">${groups}</ol>
     <div class="btns"><button class="go" id="go">Back</button></div>`, {go: back || showTitle});
 }
 function resumeFromMenu() { paused = false; last = performance.now(); }
@@ -1216,13 +1427,13 @@ function debrief() {
   if (S.escapes) { const ran = S.escapeTo[blind]; note += ` It ran ${S.escapes} ${S.escapes === 1 ? 'time' : 'times'}${ran ? `, ${ran} of them to ${FACES[blind].name}` : ''}.`; }
   return `<div class="net-wrap">${net}<div class="net-note">${note}</div></div>`;
 }
-const fragHtml = i => `<div class="frag"><div class="eyebrow">Recovered · fragment ${i + 1} of ${CUBES.length}</div><b>${FRAGS[i][0]}</b><p>${FRAGS[i][1]}</p></div>`;
-const winLine = {purge: 'Purged', roots: 'Uprooted', seal: 'Sealed', worm: 'It ate itself', twins: 'Both twins down', invert: 'Purged', heart: 'Captured'};
+const fragHtml = i => { const [k, n] = posIn(i); return `<div class="frag"><div class="eyebrow">Recovered · fragment ${k} of ${n}</div><b>${FRAGS[i][0]}</b><p>${FRAGS[i][1]}</p></div>`; };
+const winLine = {purge: 'Purged', roots: 'Uprooted', seal: 'Sealed', worm: 'It ate itself', twins: 'Both twins down', invert: 'Purged', heart: 'Captured', runner: 'Caught it'};
 function recover(i) { if (!save.found.includes(i)) { save.found.push(i); save.found.sort((a, b) => a - b); } }
 function onWin() {
   playing = false; SND.capture();
   losses[cur] = 0;
-  if (!runStats) runStats = {t: 0, cubes: 0, purged: 0};
+  if (!runStats) runStats = {book: bookOf(cur), t: 0, cubes: 0, purged: 0};
   runStats.t += S.t; runStats.cubes++; runStats.purged += S.stats.purged;
   let k = 0;
   for (let i = 0; i < S.n; i++) if (S.s[i] && S.s[i] !== 3) { const j = i; setTimeout(() => { S.s[j] = 0; render(j); fx(j, 'zap'); updateHud(); }, 25 * k++); }
@@ -1232,9 +1443,9 @@ function onWin() {
   setTimeout(() => {
     const cfg = S.cfg, ch = CHAPTERS[cfg.ch];
     const s = S.stats;
-    const third = S.mode === 'seal' ? [s.wards, 'Wards'] : S.mode === 'worm' ? [S.worm.length, 'Length'] : [s.purged, 'Purged'];
-    const partEnd = cur + 1 < CUBES.length && cfgOf(cur + 1).ch !== cfg.ch ? `<p class="partend">Part ${PARTNUM[cfg.ch]} · ${ch.name} complete</p>` : '';
-    show(`<div class="eyebrow">${ch.name} · Cube ${cur + 1} of ${CUBES.length}</div><h2>Cube <em>captured</em></h2>${partEnd}
+    const third = S.mode === 'seal' ? [s.wards, 'Wards'] : S.mode === 'worm' ? [S.worm.length, 'Length'] : S.mode === 'runner' ? [s.hits, 'Hits'] : [s.purged, 'Purged'];
+    const partEnd = cur + 1 < CUBES.length && cfgOf(cur + 1).ch !== cfg.ch ? `<p class="partend">Part ${partNum(cfg.ch)} · ${ch.name} complete</p>` : '';
+    show(`<div class="eyebrow">${ch.name} · ${cubeOf(cur)}</div><h2>Cube <em>captured</em></h2>${partEnd}
       ${fragHtml(cur)}
       <div class="stats"><div class="stat"><b>${fmt(S.t)}</b><span>Time</span></div><div class="stat"><b>${third[0]}</b><span>${third[1]}</span></div><div class="stat"><b>${s.turns}</b><span>Turns</span></div></div>
       <details class="where"><summary>Where you looked</summary>${debrief()}</details>
@@ -1248,34 +1459,45 @@ function onLose() {
   const tips = HINTS[hintKey(cfgOf(cur))], tip = tips[(losses[cur] - 1) % tips.length];
   const offerEase = losses[cur] >= 2 && !S.cfg.eased;
   say('Half the cube is gone.');
-  setTimeout(() => show(`<div class="eyebrow">${CHAPTERS[S.cfg.ch].name} · Cube ${cur + 1}</div><h2 class="lost">Cube <em>lost</em></h2>
+  setTimeout(() => show(`<div class="eyebrow">${CHAPTERS[S.cfg.ch].name} · ${cubeOf(cur)}</div><h2 class="lost">Cube <em>lost</em></h2>
     <p class="control">It took half the Cube after ${fmt(S.t)}. ${tip}</p>
     <details class="where"><summary>Where you looked</summary>${debrief()}</details>
-    <div class="btns"><button class="go" id="go">Try cube ${cur + 1} again</button>${offerEase ? '<button class="ghost" id="easy">Try a gentler version</button>' : ''}<button class="ghost" id="chapters">Chapters</button></div>`,
+    <div class="btns"><button class="go" id="go">Try cube ${posIn(cur)[0]} again</button>${offerEase ? '<button class="ghost" id="easy">Try a gentler version</button>' : ''}<button class="ghost" id="chapters">Chapters</button></div>`,
     {go: () => startCube(cur), bind: b => b('easy', () => startCube(cur, true))}), 500);
 }
 function onEnding() {
   playing = false; SND.ending();
-  if (!runStats) runStats = {t: 0, cubes: 0, purged: 0};
+  const b = bookOf(cur), B = BOOKS[b - 1], next = BOOKS[b] || null, later = LATER[0];
+  if (!runStats) runStats = {book: bookOf(cur), t: 0, cubes: 0, purged: 0};
   runStats.t += S.t; runStats.cubes++; runStats.purged += S.stats.purged;
   for (let i = 0; i < S.n; i++) if (S.s[i] && S.s[i] !== 3) { const j = i; setTimeout(() => { S.s[j] = 0; render(j); fx(j, 'zap'); updateHud(); }, 20 * j); }
-  say('<b>The heart is broken.</b>');
-  recover(cur); save.cur = 0; save.done = true; persist();
-  const next = LATER[0];
-  setTimeout(() => show(`<div class="eyebrow">Chapter ${BOOK.num} complete · 05:12</div><h2 class="title-h">The Cube is <em>yours</em></h2>
-    ${ENDING.map(t => `<p>${t}</p>`).join('')}
-    <p class="control">You can’t see every side, Watcher. Nobody can. You kept turning anyway. That was the job.</p>
-    ${fragHtml(cur)}
-    <div class="stats"><div class="stat"><b>${runStats.cubes}</b><span>Cubes this run</span></div><div class="stat"><b>${fmt(runStats.t)}</b><span>Time</span></div><div class="stat"><b>${runStats.purged}</b><span>Purged</span></div></div>
-    <div class="teaser"><div class="eyebrow">Coming next · Chapter ${next.num}</div><h3>${next.name}</h3><p>Under the station, Cube Two is awake. Its only camera runs two seconds late, so you’ll be fighting what was already there.</p></div>
-    <div class="btns"><button class="go" id="archive">Read the archive · ${save.found.length} of ${CUBES.length}</button><div class="row2"><button class="ghost" id="go">Play again</button><button class="ghost" id="chapters">Chapters</button></div></div>`,
-    {cls: 'ending', back: () => showTitle(), go: () => { runStats = null; cubeCard(0); }}), 1600);
+  say(b === 1 ? '<b>The heart is broken.</b>' : '<b>The echoes are gone.</b>');
+  recover(cur);
+  if (b === 1) save.done = true; else save.done2 = true;
+  save.cur = next ? firstOfBook(next.num) : 0; save.max = Math.max(save.max, save.cur); persist();
+  const stats = `<div class="stats"><div class="stat"><b>${runStats.cubes}</b><span>Cubes this run</span></div><div class="stat"><b>${fmt(runStats.t)}</b><span>Time</span></div><div class="stat"><b>${runStats.purged}</b><span>Purged</span></div></div>`;
+  const head = b === 1
+    ? `<div class="eyebrow">Chapter 1 complete · 05:12</div><h2 class="title-h">The Cube is <em>yours</em></h2>${ENDING.map(t => `<p>${t}</p>`).join('')}
+       <p class="control">You can’t see every side, Watcher. Nobody can. You kept turning anyway. That was the job.</p>`
+    : `<div class="eyebrow">Chapter 2 complete · 05:58</div><h2 class="title-h">The feed <em>caught up</em></h2>${ENDING2.map(t => `<p>${t}</p>`).join('')}
+       <p class="control">You can’t see the present, Watcher. Nobody really can. You learned to aim at it anyway.</p>`;
+  const teaser = next
+    ? `<div class="teaser"><div class="eyebrow">Next · Chapter ${next.num}</div><h3>${next.name}</h3><p>Under the station, Cube Two is awake. Its only camera runs two seconds late, so you’ll be fighting what was already there.</p></div>`
+    : `<div class="teaser"><div class="eyebrow">Coming next · Chapter ${later.num}</div><h3>${later.name}</h3><p>The Lower Ring is losing power. Soon the only tiles you’ll see are the ones your light touches.</p></div>`;
+  const btns = next
+    ? `<button class="go" id="next">Begin chapter ${next.num}</button><div class="row2"><button class="ghost" id="archive">Archive · ${save.found.length}</button><button class="ghost" id="chapters">Chapters</button></div>`
+    : `<button class="go" id="archive">Read the archive · ${save.found.length} of ${CUBES.length}</button><div class="row2"><button class="ghost" id="again">Play chapter ${b} again</button><button class="ghost" id="chapters">Chapters</button></div>`;
+  setTimeout(() => show(`${head}${fragHtml(cur)}${stats}${teaser}<div class="btns">${btns}</div>`,
+    {cls: 'ending', back: () => showTitle(), bind: bb => {
+      bb('next', () => { runStats = null; showBookIntro(next.num); });
+      bb('again', () => { runStats = null; showBookIntro(b); });
+    }}), 1600);
 }
 function pause() {
   if (!playing || paused) return;
   paused = true;
   const tips = HINTS[hintKey(S.cfg)];
-  show(`<div class="eyebrow">Paused · Cube ${cur + 1}</div><h2>Holding <em>still</em></h2><p>Nothing spreads while you’re away.</p>
+  show(`<div class="eyebrow">Paused · Chapter ${bookOf(cur)} · ${cubeOf(cur)}</div><h2>Holding <em>still</em></h2><p>Nothing spreads while you’re away.</p>
     <div class="goal" style="display:block"><span>${goal()[0]}</span></div>
     <p class="control">${tips[Math.floor(S.t / 20) % tips.length]}</p>
     <div class="btns"><button class="go" id="go">Resume</button><div class="row2"><button class="ghost" id="restart">Restart cube</button><button class="ghost" id="chapters">Chapters</button></div>
@@ -1301,16 +1523,23 @@ function stepTurn(now) {
   cubeEl.style.transform = m3d(S.M);
   turning = null;
 }
-function tap(i) { if (!playing || paused || turning || !$('overlay').hidden) return; E.tap(aim(i)); }
+function tap(i) {
+  if (!playing || paused || turning || !$('overlay').hidden) return;
+  const j = aim(i);
+  if (FV && !dark && FV.s[j] === 2 && S.s[j] !== 2) { const c = FV.core.get(j); if (c && c.kind !== 'root') { fx(j, 'deny'); say(c.kind === 'runner' ? 'It’s already gone from there. <b>Tap ahead of it.</b>' : 'Too late. <b>It already moved.</b>'); return; } }
+  E.tap(j);
+}
 // Touch aim assist: a tap that lands on a clean tile next to corruption on the same side counts as a tap on it.
 // Not in hardened modes, where clean tiles are where wards go.
 function aim(i) {
-  if (S.s[i] !== 0 || E.hard()) return i;
+  if (S.mode === 'runner') return i;  // leading the runner means tapping clean tiles on purpose
+  const st = FV ? FV.s : S.s, core = j => FV ? FV.core.get(j) : S.coreAt.get(j);
+  if (st[i] !== 0 || E.hard() || dark) return i;
   const f = S.g.tiles[i].f; let best = i, bs = 0;
   for (const j of S.g.NB[i]) {
     if (S.g.tiles[j].f !== f) continue;
-    const v = S.s[j], c = S.coreAt.get(j);
-    const sc = v === 2 && c && !c.dead && !(c.kind === 'heart' && S.phase < 3) ? (c.kind === 'root' && E.shielded(j) ? .5 : 3) : v === 1 ? 1 : 0;
+    const v = st[j], c = core(j);
+    const sc = v === 2 && c && !c.dead && !(c.kind === 'heart' && S.phase < 3) ? (c.kind === 'root' && (FV ? S.g.NB[j].some(x => FV.s[x] === 1 || FV.s[x] === 2) : E.shielded(j)) ? .5 : 3) : v === 1 ? 1 : 0;
     if (sc > bs) { bs = sc; best = j; }
   }
   return best;
@@ -1349,6 +1578,11 @@ function fit() {
 if (typeof ResizeObserver !== 'undefined') new ResizeObserver(fit).observe($('stage'));
 addEventListener('resize', fit);
 
+let lastFeed = '';
+function updateFeed() {
+  const txt = dark ? 'Signal lost' : `Cam 2 · ${S.cfg.lag.toFixed(1)}s late`;
+  if (txt !== lastFeed) { lastFeed = txt; $('feed').textContent = txt; $('stage').classList.toggle('dark', dark); if (dark) SND.sfx('static'); }
+}
 // ---------- loop ----------
 let last = performance.now();
 function frame(now) {
@@ -1357,10 +1591,10 @@ function frame(now) {
     stepTurn(now);
     if (playing && !paused) {
       E.update(dt);
-      if (!alerted && S.t >= .9 && !S.over) { alerted = true; showAlert(S.mode === 'heart' ? 'heart1' : S.mode); }
+      if (!alerted && S.t >= .9 && !S.over) { alerted = true; showAlert(typeof S.cfg.alert === 'string' ? S.cfg.alert : S.mode === 'heart' ? 'heart1' : S.mode); }
     }
     if (S.visDirty) refreshFaces();
-    S.dirty.forEach(render); S.dirty.clear(); S.fresh.clear();
+    if (lagOn()) { renderAll(); updateFeed(); } else { FV = null; dark = false; S.dirty.forEach(render); S.dirty.clear(); S.fresh.clear(); }
     if (S.mode === 'roots' || (S.mode === 'heart' && S.phase === 1)) S.cores.forEach(c => { if (c.kind === 'root') render(c.i); });
     const heard = new Set();
     for (const ev of E.drain()) {
@@ -1381,7 +1615,7 @@ function frame(now) {
 // opening state: a calm cube behind the title
 S = E.start(Object.assign({}, CUBES[0], {seeds: 0}));
 buildCube(3); cubeEl.style.transform = m3d(S.M); renderAll(); refreshFaces(); E.drain(); updateHud(); fit(); syncSound();
-$('lvl').innerHTML = `<b>${BOOK.name}</b><span>Chapter ${BOOK.num}</span>`;
+$('lvl').innerHTML = `<b>${BOOKS[bookOf(save.cur) - 1].name}</b><span>Chapter ${bookOf(save.cur)}</span>`;
 playing = false;
 requestAnimationFrame(frame);
 showTitle();
