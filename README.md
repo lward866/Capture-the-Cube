@@ -6,6 +6,8 @@ You're the night Watcher at Lattice Station, guarding the Cube: a block of memor
 
 ## How to play
 
+A new player starts straight in a small cube, with no reading first: tap the red tiles, then turn the Cube when it shows you how. After that comes the title. You can replay this first look from the title screen.
+
 - **Tap** a corrupted tile to purge it.
 - **Turn** the Cube with the on-screen buttons, a swipe, or the arrow keys (WASD works too).
 - **Pause** with the button in the corner, or press P or Esc. The speaker button next to it mutes the music.
@@ -57,9 +59,19 @@ Finishing Chapter 6 opens After hours (in this test build it's open from the sta
 - **Stars:** every story cube earns up to three stars for keeping the corruption low. Story chapters use stars only, no score.
 - **Hard mode:** story cubes spread faster and run sooner, with no gentler versions offered.
 
+The daily cube's result can be shared: a Share button sends a short text with your time, taps and streak, and an emoji map of which sides you watched, which gives away nothing about the cube. If your streak is at risk, the title screen says so with a button to play today's cube. "Remind me daily" adds a repeating reminder to your own calendar (Google Calendar, or a calendar file for Apple Calendar and Outlook when the game runs on its own page). Nothing is sent to a server.
+
 If you lose a cube, CONTROL gives you a hint. Lose the same cube twice in a row and you can try a gentler version of it. Hints are in the pause menu too.
 
-Progress and recovered fragments are saved in your browser.
+## Cube skins
+
+Nine skins change the Cube's frame and clean tiles, earned by playing: recovering archive fragments, finishing chapters, earning stars, keeping a daily streak and lasting in the endless shift. Corruption and every chapter's way of seeing look the same in every skin. Choose one from Cube skins on the title screen.
+
+## Feel
+
+Every purge bursts into shards with a short buzz, and quick purges in a row climb in pitch with a chain counter. Breaking a source or root hits harder, a wrong tap gives its own small buzz, and capturing a cube flashes it. Phones that support the vibration API buzz; on an iPhone, recent versions of Safari give a light haptic tick instead. Vibration can be turned off from the title screen or the pause menu. A small map in the corner of the screen shows which sides you can see, and the sides you've left unwatched glow violet the longer you leave them.
+
+Progress, recovered fragments and skins are saved in your browser.
 
 This is a test build, so every chapter, part and After hours mode is open from the start. To restore locked progression for release, where parts unlock as you reach them, set `DEV_UNLOCK` to `false` near the top of the game script in `index.html`.
 
