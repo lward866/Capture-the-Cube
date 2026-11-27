@@ -258,6 +258,7 @@ h1 span { color: var(--glass); }
 .tile.lit.focus::after { content: ""; position: absolute; inset: -3px; border-radius: inherit; border: 2px solid rgba(255,236,170,.85); pointer-events: none; }
 .tile.read { color: var(--glass); }
 .tile .num { font-weight: 700; font-size: calc(var(--S) / var(--n) * .34); line-height: 1; font-variant-numeric: tabular-nums; }
+.tile .num.n0 { color: rgba(111,246,255,.28); font-weight: 500; }
 .tile .num.n1 { color: #6ff6ff; } .tile .num.n2 { color: #ffd36b; } .tile .num.n3 { color: #ff9a5c; } .tile .num.n4 { color: #ff5a36; }
 .tile.rot.heat2 { filter: saturate(.75) brightness(.85); }
 .tile.rot.heat1 { filter: saturate(.45) brightness(.7) hue-rotate(-12deg); opacity: .8; }
@@ -424,7 +425,7 @@ const CUBES = [
     beat: 'Don’t chase it. Build the wall where it’s going, not where it’s been.'}),
   C(2, {mode: 'seal', title: 'Two Clusters', groups: 2, size: 2, p: .14, wards: 15,
     beat: 'Two clusters. Seal one and the wards around it come back to you for the next.'}),
-  C(2, {mode: 'seal', title: 'Thin Lines', groups: 2, size: 3, p: .18, wards: 15,
+  C(2, {mode: 'seal', title: 'Thin Lines', groups: 2, size: 3, p: .18, wards: 18,
     beat: 'It spreads thin now so every wall costs more. Spend your wards where they close the gap.'}),
 
   C(3, {mode: 'worm', title: 'The Worm', len: 4, step: .70, smart: .60, grow: 6, trail: 2, p: .04, alert: true,
@@ -463,7 +464,7 @@ const CUBES = [
   C(7, {mode: 'purge', title: 'Two Seconds', seeds: 14, p: .16, lag: 2,
     beat: 'The delay just doubled. New rot shows up on your feed two seconds after it really appears. Check every side twice.'}),
   C(7, {mode: 'purge', title: 'Ghost', source: true, seeds: 9, p: .16, q: .45, hits: 8, dodge: 3.6, learn: true, lag: 2,
-    beat: 'There’s a source in this one. By the time you see it, it’s been in view for two seconds. Hit it the moment it shows up.'}),
+    beat: 'There’s a source in this one, and the feed is two seconds late. When it runs, you’ll still see it where it was. Hit it the moment it shows up.'}),
   C(8, {mode: 'runner', title: 'The Runner', runners: 1, hits: 6, step: 1.05, turn: 0, shed: .25, seeds: 4, p: .09, lag: 2, alert: 'runner',
     beat: 'It stopped hiding. It runs straight lines around the Cube, one tile at a time, and the feed shows where it was. Aim where it is.'}),
   C(8, {mode: 'runner', title: 'Corners', runners: 1, hits: 7, step: .95, turn: .12, shed: .3, seeds: 5, p: .10, lag: 2,
@@ -518,16 +519,16 @@ const CUBES = [
     beat: 'Roots stay warm. Their branches don’t. Remember the shape before it fades.'}),
   C(17, {mode: 'runner', title: 'Heat Trail', runners: 1, hits: 6, step: 1.0, turn: .10, shed: .30, seeds: 6, p: .10, fade: 1.8,
     beat: 'The runner is warm, so you can always see it. What it leaves behind goes cold fast.'}),
-  C(17, {mode: 'purge', title: 'Embers', source: true, hits: 8, dodge: 2.0, learn: true, seeds: 14, p: .14, q: .50, fade: 1.6, final: true,
+  C(17, {mode: 'purge', title: 'Embers', source: true, hits: 8, dodge: 2.0, learn: true, seeds: 12, p: .14, q: .50, fade: 1.6, final: true,
     beat: 'The source runs hot. The rot around it doesn’t. Break the source and clean up what you remember.'}),
 
   // ----- Chapter 6: All Eyes -----
   C(18, {mode: 'purge', title: 'Late Light', seeds: 9, p: .09, lag: 1.5, light: 1.6, alert: 'mixed',
     beat: 'Both Cubes are failing at once now. The lamp is live, but what it shows comes through the old feed, late.'}),
-  C(18, {mode: 'purge', title: 'Cold Feed', seeds: 14, p: .13, lag: 1.5, fade: 2.4,
+  C(18, {mode: 'purge', title: 'Cold Feed', seeds: 12, p: .13, lag: 1.5, fade: 2.4,
     beat: 'Thermal, through the late feed. You get a short, old look at each side. Make it count.'}),
-  C(18, {mode: 'purge', title: 'Counting in the Dark', seeds: 6, p: .05, readings: true, light: 2.0, darkGrow: 0,
-    beat: 'Sensor counts by lamplight. You only get the numbers your light touches.'}),
+  C(18, {mode: 'purge', title: 'Counting in the Dark', seeds: 6, p: .07, readings: true, light: 2.3, darkGrow: 0,
+    beat: 'Sensor counts by lamplight. You only get the numbers your light touches. Tap a tile once to bring the lamp there, and again to purge it.'}),
   C(19, {mode: 'purge', title: 'Shifting', seeds: 16, p: .11, alert: 'cycle',
     cycle: {period: 9, list: [{}, {lag: 1.5}, {light: 1.6}, {fade: 2.0}, {readings: true}]},
     beat: 'It’s switching the way we see it, every few seconds. Clear sight, late feed, lamp, thermal, counts. Keep up.'}),
@@ -685,8 +686,15 @@ function create(rngIn = Math.random) {
     for (const x of h) { if (x.t <= want + 1e-9) f = x; else break; }
     const s = Int8Array.from(f.s);
     for (let i = 0; i < S.n; i++) if (s[i] === 1 && S.purgedAt[i] > f.t) s[i] = 0;
-    const core = new Map(); f.cores.forEach(c => core.set(c.i, c));
-    return {t: f.t, s, core, cores: f.cores};
+    // your own hits show up at once too: hit counts are live, and a core you broke is gone from the picture
+    const live = new Map(S.cores.map(c => [c.id, c])), cores = [];
+    for (const c of f.cores) {
+      const L = live.get(c.id);
+      if (L) cores.push(Object.assign({}, c, {hp: L.hp, max: L.max, dead: L.dead}));
+      else if (s[c.i] === 2 && !f.cores.some(o => o !== c && o.i === c.i && live.has(o.id))) s[c.i] = 0;
+    }
+    const core = new Map(); cores.forEach(c => core.set(c.i, c));
+    return {t: f.t, s, core, cores};
   }
 
   // what the screen shows right now: the (possibly late) frame, minus what's dark, cold or hidden behind the sensor numbers
@@ -859,7 +867,8 @@ function create(rngIn = Math.random) {
     if (S.mode === 'worm') { S.wormAcc += TICK; if (S.wormAcc >= cfg.step - 1e-9) { S.wormAcc = 0; wormMove(); } }
     if (S.mode === 'runner') for (const c of S.cores.slice()) { c.acc += TICK; if (c.acc >= cfg.step - 1e-9) { c.acc -= cfg.step; runnerStep(c); } }
     if (hard()) {
-      if (S.wards < S.wardsMax) { S.regen += TICK; if (S.regen >= (cfg.regen || 8)) { S.regen = 0; S.wards++; } } else S.regen = 0;
+      let placed = 0; if (S.wardsMax) for (let j = 0; j < S.n; j++) if (S.s[j] === 3) placed++;
+      if (S.wards + placed < S.wardsMax) { S.regen += TICK; if (S.regen >= (cfg.regen || 8)) { S.regen = 0; S.wards++; } } else S.regen = 0;
       captureCheck();
     }
     if (S.mode === 'seal' && !S.over && rotCount() === 0) end('win');
@@ -928,18 +937,26 @@ function create(rngIn = Math.random) {
     const h = hiddenFree()[0]; if (h != null) setS(h, 1, true);
     msg('Nothing there. The miss <b>woke one more</b> on a far side.');
   }
+  // on the thermal camera a wrong tap costs less: every third one wakes one more rot on a far side
+  function coldMiss(i) {
+    S.stats.miss++; S.coldMiss = (S.coldMiss || 0) + 1; fx(i, 'deny');
+    if (S.coldMiss % 3) { msg(`Nothing there. ${3 - S.coldMiss % 3} more ${S.coldMiss % 3 === 2 ? 'miss wakes' : 'misses wake'} one on a far side.`); return; }
+    const h = hiddenFree()[0]; if (h != null) setS(h, 1, true);
+    msg('Three misses. That <b>woke one more</b> on a far side.');
+  }
   function tap(i) {
     if (!S || S.over || !visT(i)) return;
     S.stats.taps++;
     // with a lamp, a tap in the dark only moves the light there
-    if (S.sight.light) { const was = lit(i); S.light = i; if (!was) { emit({type: 'light', i}); return; } }
+    // with counts by lamplight, the first tap on a tile only aims the lamp there; tapping it again is the guess
+    if (S.sight.light) { const was = lit(i), aimed = S.light === i; S.light = i; if (!was || (S.sight.readings && !aimed)) { emit({type: 'light', i}); return; } }
     const v = S.s[i];
     if (v === 1) {
       if (hard()) { fx(i, 'deny'); msg('It’s hardened. <b>Wall it in</b> with wards on clean tiles.'); return; }
       setS(i, 0); S.stats.purged++; fx(i, 'zap'); S.purgedAt[i] = S.t;
       if ((S.mode === 'purge' && !S.cores.length) || S.mode === 'invert') { if (rotCount() === 0) end('win'); }
     } else if (v === 0) {
-      if (!hard()) { if (S.sight.readings) miss(i); return; }
+      if (!hard()) { if (S.sight.readings) miss(i); else if (S.sight.fade) coldMiss(i); return; }
       if (S.wards <= 0) { fx(i, 'deny'); msg('No wards left. Tap a ward to <b>pick it back up</b>.'); return; }
       setS(i, 3); S.wards--; S.stats.wards++; fx(i, 'ward');
       captureCheck();
@@ -1009,7 +1026,7 @@ const SND = (() => {
     pluckG = ctx.createGain(); pluckG.gain.value = .7; pluckG.connect(music);
     const pSend = ctx.createGain(); pSend.gain.value = .7; pluckG.connect(pSend); pSend.connect(revIn);
     const pDly = ctx.createGain(); pDly.gain.value = .5; pluckG.connect(pDly); pDly.connect(dlyIn);
-    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+    try { if (navigator.audioSession) navigator.audioSession.type = 'ambient'; /* follows the iPhone silent switch */ } catch (e) {}
   }
 
   function pad(notes, t, dur) {
@@ -1160,7 +1177,7 @@ const BOOKS = [
     'There’s one camera on it, and the signal takes the long way up. <b>Everything you see already happened.</b> Aim at where things are, not where they look.'],
     teaser: 'Under the station, Cube Two is awake. Its only camera runs two seconds late, so you’ll be fighting what was already there.'},
   {num: 3, name: 'Lights Out', sight: 'You only see what your light touches.', intro: [
-    'The moment the feed caught up, the power in the Lower Ring went out. Hale found a hand lamp in the old bay. It throws a small circle of light.',
+    'The night after the feed caught up, the power in the Lower Ring went out. Hale found a hand lamp in the old bay. It throws a small circle of light.',
     'You only see what the lamp touches. <b>Tap a dark tile to move the light there.</b> In the dark the rot keeps growing, slowly, even on the sides you face.'],
     teaser: 'The Lower Ring is losing power. Soon the only tiles you’ll see are the ones your light touches.'},
   {num: 4, name: 'Readings', sight: 'You see the counts around it, never the rot.', intro: [
@@ -1241,7 +1258,7 @@ const FRAGS = [
   ['Teo · message to Ines', 'Heard you’re back. I left after the heart. Tell the new Watcher I said don’t turn left first.'],
   ['Thermal trace', 'One warm point, dead center between the two bays. Both Cubes are feeding it. Both Cubes are fed by it.'],
   // Chapter 6: All Eyes
-  ['Station roster · revised', 'Night shift: Hale on the lamp, Okafor on the sensors, Ines on the thermal camera, the new Watcher on the Cube. First full roster in eleven years.'],
+  ['Station roster · revised', 'Night shift: Hale on the lamp, Okafor on the sensors, Ines on the thermal camera, Teo on the late feed, the new Watcher on the Cube. First full roster in eleven years.'],
   ['Hale · voice note', 'The feed is still late. I think it always will be. I’ve stopped minding. Late is better than never looking.'],
   ['Engineer Okafor', 'Every way of seeing has a blind spot. The lamp is narrow, the feed is late, the grid only counts, the camera forgets. Together they almost cover it.'],
   ['Watcher Ines', 'It keeps switching how we see it, looking for the one way we can’t. It hasn’t found one. There are too many of us now.'],
@@ -1250,7 +1267,7 @@ const FRAGS = [
 // Gentle hints from CONTROL, shown when a cube is lost and in the pause menu.
 const HINTS = {
   spread: ['Turn toward the sides you’ve looked at least. That’s where it’s been growing.', 'Clear what you can see, then turn. Every second you stay still, the far sides grow.'],
-  purge: ['The source runs when you hit it. Hit it, then check the sides you just turned away from.', 'It runs to the side you watch least. Break your habit and turn the other way.'],
+  purge: ['The source runs if it stays in view too long. Hit it fast, then check the sides you just turned away from.', 'It runs to the side you watch least. Break your habit and turn the other way.'],
   roots: ['A root with a white ring is still shielded. Clear the rot touching it, then tap it.', 'Cut rot off from every root and that whole branch withers by itself.'],
   seal: ['Ward the clean tiles right next to a cluster. A ward that touches nothing can be picked up and reused.', 'Wall in small clusters first. Each capture gives back the wards around it.'],
   worm: ['Its room is the clean space it can still reach on the sides you can’t see. Turn so its way forward comes into view.', 'Watch its head to freeze it while you think. It can’t cross its own body or trail.'],
@@ -1342,10 +1359,10 @@ const MUT = {
   readings: {num: 'Sensor I', name: 'Readings', h2: 'The display is <em>gone</em>', det: true,
     changed: 'The rot is <b>invisible</b>. Every tile shows how many of its four neighbors are corrupted, counting across the edges.',
     todo: 'Work out which tiles must be rot and tap them. A wrong tap wakes one more on a side you can’t see.',
-    diag: [['.a.', 'aya', '.a.']], cap: 'Four ones around a blank: the rot is in the middle.'},
+    diag: [['.a.', 'aya', '.a.']], cap: 'Four ones around one tile: that tile is the rot.'},
   fade: {num: 'Heat I', name: 'Afterimage', h2: 'It’s going <em>cold</em>', det: true,
     changed: 'You’re seeing heat now. Rot shows <b>hot</b> when a side turns into view or when it first appears. Then it cools and <b>disappears</b>.',
-    todo: 'Look as each side turns in, remember where the rot was, and tap it after it fades. It’s still there.',
+    todo: 'Look as each side turns in, remember where the rot was, and tap it after it fades. It’s still there. Every third wrong tap wakes one more.',
     diag: [['.r.', 'rr.'], ['.c.', 'cc.'], ['...', '...']], cap: 'Hot, cooling, gone. Still there.'},
   mixed: {num: 'Sight I', name: 'Mixed Signals', h2: 'Two eyes at <em>once</em>', det: true,
     changed: 'The lamp is back, but what it shows comes up the <b>late feed</b>.',
@@ -1384,7 +1401,7 @@ const ENDS = {
     'Both Cubes have been feeding the same heart. It’s the oldest thing in the station, and nobody has ever looked at it.'],
     control: 'You remembered what you couldn’t see anymore, Watcher. That’s most of the job.'},
   6: {eye: 'Chapter 6 complete · 06:00 · morning', h: 'Every side <em>watched</em>', say: '<b>The shared heart is broken.</b>', lines: [
-    'The shared heart came apart, and there was nothing behind it but records nobody had read, rooms nobody had checked, and a duty roster with one name on it.',
+    'The shared heart came apart, and there was nothing behind it but records nobody had read, rooms nobody had checked, and a duty roster, still blank, with six columns.',
     'Hale took the lamp. Okafor took the sensor grid. Ines took the thermal camera. Teo came back for the late feed. You took the Cube.',
     'It has six sides, and for the first time since the station was built, nobody is watching it alone.'],
     control: 'You can’t see every side alone, Watcher. Nobody ever could. The job was never to see everything. It was to make sure someone does.'},
@@ -1497,7 +1514,7 @@ function render(i) {
     if (k === 'root') b.innerHTML = svg('root');
     else if (k === 'ward') b.innerHTML = svg('ward');
     else if (k === 'eye') b.innerHTML = svg('eye');
-    else if (/^n[1-4]$/.test(k)) b.innerHTML = `<span class="num ${k}">${k[1]}</span>`;
+    else if (/^n[0-4]$/.test(k)) b.innerHTML = `<span class="num ${k}">${k[1]}</span>`;
     else if (k.startsWith('hp')) { const h = hpOf(); b.innerHTML = h.max <= 6 ? `<div class="pips">${Array.from({length: h.max}, (_, n) => `<i class="${n < h.hp ? 'on' : ''}"></i>`).join('')}</div>` : `<span class="hp">${h.hp}</span>`; }
     else b.innerHTML = '';
   }
@@ -1594,7 +1611,7 @@ function startCfg(cfg, lvl, book) {
     roots: cfg.lag ? 'It’s been <b>dug in</b> down here for years.' : 'Something is <b>digging in</b> on the far sides.', runner: 'It’s out there, running. <b>Find its trail.</b>', seal: 'Find the clusters. <b>Wall them in.</b>', worm: 'It’s moving out of sight. <b>Find its head.</b>',
     twins: 'Two signals on the far sides. <b>Find both.</b>', invert: 'Careful. <b>Whatever you see starts growing.</b>', heart: 'The heart is out of sight, under its roots.'}[cfg.mode];
   const sight = cfg.phaseSight ? 'The heart’s roots are in the dark. <b>Tap a dark tile</b> to move your lamp there.'
-    : cfg.light ? (cfg.lag ? 'The lamp is on, but the feed is late. <b>Move the light</b> to look.' : cfg.readings ? 'Counts by lamplight. <b>Move the light</b> to read them.' : 'It’s dark. <b>Tap a dark tile</b> to move your lamp there.')
+    : cfg.light ? (cfg.lag ? 'The lamp is on, but the feed is late. <b>Move the light</b> to look.' : cfg.readings ? 'Counts by lamplight. Tap once to <b>move the light</b>, again to purge.' : 'It’s dark. <b>Tap a dark tile</b> to move your lamp there.')
     : cfg.readings ? 'Every tile counts its corrupted neighbors. <b>Find the rot from the numbers.</b>'
     : cfg.fade ? 'Rot shows hot for a moment as each side turns in. <b>Remember where.</b>'
     : cfg.cycle ? 'The view will keep switching. <b>Start now, while it’s clear.</b>' : null;
@@ -1673,6 +1690,7 @@ function showTitle() {
     {go: () => isBookStart(save.cur) ? showBookIntro(b) : cubeCard(save.cur), bind: bb => { bb('restart', () => { SND.setBook(1); cubeCard(0); }); bb('after', showAfter); }});
 }
 function showChapters() {
+  const fromPause = playing && paused && S && !S.over;  // opened from the pause menu: Back returns to it
   playing = false;
   const firstOf = ch => CUBES.findIndex(c => c.ch === ch);
   const row = k => {
@@ -1696,7 +1714,7 @@ function showChapters() {
     <div class="btns"><div class="row2"><button class="ghost" id="back">Back</button>${save.found.length ? `<button class="ghost" id="archive">Archive · ${save.found.length}</button>` : ''}</div>${DEV_UNLOCK ? '<p class="howto">Test build: every chapter is open.</p>' : save.all ? '' : '<button class="linkish" id="unlock">Unlock every part to preview</button>'}</div>`,
     {back: showChapters, bind: b => {
       CHAPTERS.forEach((c, k) => b('ch' + k, () => { const f = firstOf(k); SND.setBook(bookOf(f)); isBookStart(f) && !save.found.includes(f) ? showBookIntro(bookOf(f)) : cubeCard(f); }));
-      b('back', () => S ? (playing ? resumeFromMenu() : showTitle()) : showTitle());
+      b('back', () => { if (fromPause) { playing = true; paused = false; pause(); } else showTitle(); });
       b('unlock', () => { save.all = true; persist(); showChapters(); });
       b('afterrow', showAfter);
     }});
@@ -2019,7 +2037,7 @@ function frame(now) {
     else {
       const was = DV; DV = FV = null; dark = false;
       if (lastFeed !== '') { lastFeed = ''; $('feed').textContent = ''; $('stage').classList.remove('dark'); syncStage(); }
-      if (was && !S.over) { for (let i = 0; i < S.n; i++) render(i); S.dirty.clear(); S.fresh.clear(); }
+      if (was) { for (let i = 0; i < S.n; i++) render(i); S.dirty.clear(); S.fresh.clear(); }
       else { S.dirty.forEach(render); S.dirty.clear(); S.fresh.clear(); }
     }
     if (S.mode === 'roots' || (S.mode === 'heart' && S.phase === 1)) S.cores.forEach(c => { if (c.kind === 'root') render(c.i); });

@@ -42,9 +42,9 @@ Each cube you capture recovers a fragment of the station's archive. Read in orde
 Each later chapter changes how you see the Cube, not just how the rot behaves.
 
 - **Chapter 3: Lights Out.** 7 cubes. The power is out and you only see what a hand lamp lights. Tap a dark tile to move the light there. In the dark, the rot keeps growing slowly even on the sides you face.
-- **Chapter 4: Readings.** 5 cubes. The surface is burned out, so the rot never shows. Every tile counts its corrupted neighbors, and you work out where the rot must be. A wrong guess wakes more on a far side.
-- **Chapter 5: Afterimage.** 5 cubes on a thermal camera. Rot shows hot when it's new, or for a moment as a side turns into view, then cools and vanishes. It's still there, so you remember where.
-- **Chapter 6: All Eyes.** 5 cubes that mix everything: a late feed by lamplight, counts in the dark, a view that keeps switching, and the shared heart, whose three phases each take away a different way of seeing. It ends the story.
+- **Chapter 4: Readings.** 5 cubes. The surface is burned out, so the rot never shows. Every tile counts its corrupted neighbors, and you work out where the rot must be. A tile with none shows a dim 0. A wrong guess wakes more on a far side.
+- **Chapter 5: Afterimage.** 5 cubes on a thermal camera. Rot shows hot when it's new, or for a moment as a side turns into view, then cools and vanishes. It's still there, so you remember where. A wrong tap costs a little: every third one wakes one more on a far side.
+- **Chapter 6: All Eyes.** 5 cubes that mix everything: a late feed by lamplight, counts in the dark (tap a tile once to bring the lamp there, and again to purge it), a view that keeps switching, and the shared heart, whose three phases each take away a different way of seeing. It ends the story.
 
 All 58 cubes recover an archive fragment, and each chapter has its own ending.
 
@@ -65,7 +65,7 @@ This is a test build, so every chapter, part and After hours mode is open from t
 
 ## Music
 
-The ambient score is original and generated live in the browser with the Web Audio API, so there are no audio files. Slow pads and a low drone sit under sparse bell-like notes through delay and reverb. A heartbeat comes in as the corruption spreads, mutations get their own sting, and the chapter close resolves into a major key. Chapter 2 drops to a lower key, with a longer echo and a slow tape wobble, and the feed hisses with static when the signal drops. Each later chapter has its own color: Lights Out is lower and sparser, Readings brighter and busier, Afterimage drifts on a long echo, and All Eyes brings back the first key with a little of each. Sound starts after your first tap, and the mute setting is remembered.
+The ambient score is original and generated live in the browser with the Web Audio API, so there are no audio files. Slow pads and a low drone sit under sparse bell-like notes through delay and reverb. A heartbeat comes in as the corruption spreads, mutations get their own sting, and the chapter close resolves into a major key. Chapter 2 drops to a lower key, with a longer echo and a slow tape wobble, and the feed hisses with static when the signal drops. Each later chapter has its own color: Lights Out is lower and sparser, Readings brighter and busier, Afterimage drifts on a long echo, and All Eyes brings back the first key with a little of each. Sound starts after your first tap, and the mute setting is remembered. On an iPhone, the music goes quiet when the phone is on silent.
 
 ## Running it
 
