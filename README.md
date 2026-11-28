@@ -81,13 +81,25 @@ The ambient score is original and generated live in the browser with the Web Aud
 
 ## Running it
 
-It's a single HTML file with no build step. Open `index.html` in any modern browser.
+Open `index.html` in any modern browser. The game itself is one HTML file with no build step.
 
-To play it online, you can turn on GitHub Pages for this repository (Settings → Pages, deploy from the default branch, root folder), and the game will be served at the Pages address.
+To play it online, turn on GitHub Pages for this repository (Settings → Pages, deploy from the default branch, root folder). The game is then served at https://lward866.github.io/Capture-the-Cube/.
 
-The fonts load from Google Fonts. Offline, the game still works with system fonts.
+## Install it on a phone
+
+From the Pages address, the game can be added to a phone's home screen and played with no signal.
+
+- **iPhone (Safari):** tap Share, then Add to Home Screen.
+- **Android (Chrome):** tap Install app, or the menu then Add to Home screen.
+
+It opens full screen from its own icon. The first visit online saves the whole game on the phone, so later it opens and plays offline. When a new version is pushed, the phone picks it up the next time it opens the game with a signal.
+
+The game's fonts are saved after the first online visit; before that, offline play uses system fonts. On an iPhone, the home-screen app keeps its own progress, separate from Safari's.
+
+How it works: `manifest.webmanifest` gives the name, colors and icons, `sw.js` is a service worker that keeps a copy of the game, and `icons/` holds the app icons. The service worker only runs on a real https address, never when the game is opened as a file or inside a frame.
 
 ## Files
 
 - `index.html`: the full game, all six chapters and After hours.
+- `manifest.webmanifest`, `sw.js`, `icons/`: home-screen install and offline play.
 - `prototype/index.html`: the original three-cube prototype, kept for reference.

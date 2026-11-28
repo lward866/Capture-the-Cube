@@ -3,6 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#070a17">
+<meta name="description" content="Keep a cube clean while it rots on the sides you can't see. Six chapters, then After hours.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Capture Cube">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <style>body{margin:0}[hidden]{display:none!important}</style>
 <title>Capture the Cube</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Crect width=%2264%22 height=%2264%22 rx=%2214%22 fill=%22%23070a17%22/%3E%3Cpath d=%22M32 8 55 21 32 34 9 21Z%22 fill=%22%236ff6ff%22 fill-opacity=%22.25%22 stroke=%22%236ff6ff%22 stroke-width=%223%22 stroke-linejoin=%22round%22/%3E%3Cpath d=%22M9 21 32 34v23L9 44Z%22 fill=%22%236ff6ff%22 fill-opacity=%22.4%22 stroke=%22%236ff6ff%22 stroke-width=%223%22 stroke-linejoin=%22round%22/%3E%3Cpath d=%22M55 21 32 34v23l23-13Z%22 fill=%22%23a98bff%22 stroke=%22%23a98bff%22 stroke-width=%223%22 stroke-linejoin=%22round%22/%3E%3C/svg%3E">
@@ -415,6 +423,20 @@ a.go { display: block; text-align: center; text-decoration: none; }
 .stage.feed .eyes, .stage.hint-swipe .eyes { opacity: .55; }
 @media (prefers-reduced-motion: reduce) { .tile.point::before, .swipe i::after, .controls.nudge .ctl, .nudge.hot svg { animation: none; } .tile:active:not(.unlit) { transform: none; } }
 @media (max-height: 600px) { .eyes { grid-template: repeat(3, 7px) / repeat(4, 7px); } .emblem { width: 40px; height: 40px; } }
+
+.nextskin { display: grid; gap: 5px; font-size: .84rem !important; color: var(--soft) !important; }
+.nextskin b { color: var(--ink); }
+.pbar { display: block; height: 5px; border-radius: 3px; background: rgba(255,255,255,.08); overflow: hidden; }
+.pbar i { display: block; height: 100%; border-radius: 3px; background: linear-gradient(90deg, var(--glass), var(--unseen)); }
+.skin .pbar { margin-top: 4px; height: 3px; }
+.skin .nm small.pn { color: var(--soft); }
+.closecall { font-size: .9rem !important; color: var(--core) !important; }
+/* panels arrive with a little lift instead of snapping in */
+.panel.in { animation: panelIn .26s cubic-bezier(.2,.9,.3,1.12); }
+.panel-wrap:not([hidden]) { animation: wrapIn .2s ease-out; }
+@keyframes panelIn { from { opacity: 0; transform: translateY(14px) scale(.97); } to { opacity: 1; transform: none; } }
+@keyframes wrapIn { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .panel.in, .panel-wrap:not([hidden]) { animation: none; } }
 
 /* phones held sideways: cube on the left, everything else on the right */
 @media (orientation: landscape) and (max-height: 540px) {
@@ -1254,6 +1276,7 @@ const SND = (() => {
         else if (kind === 'unward') bell(69, t, .3, sfxBus);
         else if (kind === 'wither') noise(t, .35, 900, 200, .05);
         else if (kind === 'deny') { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'triangle'; o.frequency.value = 110; g.gain.setValueAtTime(.08, t); g.gain.exponentialRampToValueAtTime(.001, t + .15); o.connect(g); g.connect(sfxBus); o.start(t); o.stop(t + .2); }
+        else if (kind === 'ui') bell(88, t, .12, sfxBus);
         else if (kind === 'turn') noise(t, .32, 380, 1500, .035);
         else if (kind === 'static') noise(t, .5, 2500, 900, .05);
         else if (kind === 'lamp') noise(t, .06, 4200, 3000, .035);
@@ -1589,7 +1612,7 @@ function buildCube(N) {
 
 // ---------- state ----------
 const alertSeen = new Set();
-let S = null, cur = 0, playing = false, paused = false, turning = null, swipedAt = -1e9, alerted = false, runStats = null;
+let S = null, cur = 0, playing = false, paused = false, turning = null, nextTurn = null, holdUntil = 0, swipedAt = -1e9, alerted = false, runStats = null;
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const fmt = s => `${Math.floor(s / 60)}:${(s % 60).toFixed(1).padStart(4, '0')}`;
 const say = html => { $('status').innerHTML = html; };
@@ -1697,7 +1720,13 @@ function updateHud() {
   const n = E.count();
   $('rotN').textContent = n; $('loseN').textContent = S.LOSE;
   $('meterFill').style.width = Math.min(100, n / S.LOSE * 100) + '%';
-  $('meter').classList.toggle('danger', n >= S.LOSE * .75);
+  const red = n >= S.LOSE * .75;
+  $('meter').classList.toggle('danger', red);
+  if (playing && !S.over) {
+    if (S.t > 1.5 && S.stats.purged + S.stats.hits > 0) S.lowest = Math.min(S.lowest == null ? 1e9 : S.lowest, n);  // the closest you came, for the loss panel
+    if (red && !S.warned) { S.warned = true; buzz('danger'); }  // one warning buzz each time it climbs into the red
+    else if (n < S.LOSE * .6) S.warned = false;
+  }
   const inv = S.mode === 'invert';
   let lurk = 0; for (let i = 0; i < S.n; i++) if (S.s[i] && S.s[i] !== 3 && S.vis[S.g.tiles[i].f] === inv) lurk++;
   $('haze').style.opacity = inv ? 0 : Math.min(.9, lurk / (S.N * S.N * 2));
@@ -1733,7 +1762,7 @@ function startCfg(cfg, lvl, book) {
   buildCube(cfg.N);
   S = E.start(cfg);
   cubeEl.style.transform = m3d(S.M);
-  turning = null;
+  turning = null; nextTurn = null; holdUntil = 0;
   $('stage').classList.toggle('inverted', cfg.mode === 'invert');
   $('lvl').innerHTML = lvl;
   SND.setBook(book);
@@ -1771,9 +1800,9 @@ function show(html, o = {}) {
   const p = $('panel');
   p.className = 'panel' + (o.alert ? ' alert' : '') + (o.cls ? ' ' + o.cls : '');
   p.innerHTML = html;
-  $('overlay').hidden = false;
+  $('overlay').hidden = false; void p.offsetWidth; p.classList.add('in');
   const close = () => { $('overlay').hidden = true; };
-  const bind = (id, fn) => { const el = $(id); if (el) el.onclick = () => { SND.start(); close(); fn(); }; };
+  const bind = (id, fn) => { const el = $(id); if (el) el.onclick = () => { SND.start(); SND.sfx('ui'); close(); fn(); }; };
   bind('go', o.go || (() => {}));
   bind('chapters', showChapters);
   bind('archive', () => showArchive(o.back || showTitle));
@@ -1888,7 +1917,7 @@ function onWin() {
   if (!runStats) runStats = {book: bookOf(cur), t: 0, cubes: 0, purged: 0};
   runStats.t += S.t; runStats.cubes++; runStats.purged += S.stats.purged;
   let k = 0;
-  for (let i = 0; i < S.n; i++) if (S.s[i] && S.s[i] !== 3) { const j = i; setTimeout(() => { S.s[j] = 0; render(j); fx(j, 'zap'); updateHud(); }, 25 * k++); }
+  for (let i = 0; i < S.n; i++) if (S.s[i] && S.s[i] !== 3) { const j = i, S0 = S; setTimeout(() => { if (S !== S0) return; S.s[j] = 0; render(j); fx(j, 'zap'); updateHud(); }, 25 * k++); }
   say(`<b>${winLine[S.mode]}.</b> Cube captured.`);
   recover(cur);
   const stars = starOf(S); save.stars = save.stars || {}; save.stars[cur] = Math.max(save.stars[cur] || 0, stars);
@@ -1908,7 +1937,7 @@ function onWin() {
   }, 500 + 25 * k);
 }
 function onLose() {
-  if (tut) { playing = false; SND.lose(); setTimeout(startTutorial, 900); say('It got away. <b>Again.</b>'); return; }
+  if (tut) { playing = false; SND.lose(); setTimeout(() => { if (tut) startTutorial(); }, 900); say('It got away. <b>Again.</b>'); return; }
   if (run) return runLose();
   playing = false; SND.lose(); buzz('lose'); jolt(2);
   losses[cur] = (losses[cur] || 0) + 1;
@@ -1916,7 +1945,7 @@ function onLose() {
   const offerEase = losses[cur] >= 2 && !S.cfg.eased && !S.cfg.hardMode;
   say('Half the cube is gone.');
   setTimeout(() => show(`<div class="eyebrow">${CHAPTERS[S.cfg.ch].name} · ${cubeOf(cur)}</div><h2 class="lost">Cube <em>lost</em></h2>
-    <p class="control">It took half the Cube after ${fmt(S.t)}. ${tip}</p>
+    <p class="control">It took half the Cube after ${fmt(S.t)}. ${tip}</p>${closeCall()}
     <details class="where"><summary>Where you looked</summary>${debrief()}</details>
     <div class="btns"><button class="go" id="go">Try cube ${posIn(cur)[0]} again</button>${offerEase ? '<button class="ghost" id="easy">Try a gentler version</button>' : ''}<button class="ghost" id="chapters">Chapters</button></div>`,
     {go: () => startCube(cur), bind: b => b('easy', () => startCube(cur, true))}), 500);
@@ -1930,7 +1959,7 @@ function onEnding() {
   const b = bookOf(cur), next = BOOKS[b] || null;
   if (!runStats) runStats = {book: bookOf(cur), t: 0, cubes: 0, purged: 0};
   runStats.t += S.t; runStats.cubes++; runStats.purged += S.stats.purged;
-  for (let i = 0; i < S.n; i++) if (S.s[i] && S.s[i] !== 3) { const j = i; setTimeout(() => { S.s[j] = 0; render(j); fx(j, 'zap'); updateHud(); }, 20 * j); }
+  for (let i = 0; i < S.n; i++) if (S.s[i] && S.s[i] !== 3) { const j = i, S0 = S; setTimeout(() => { if (S !== S0) return; S.s[j] = 0; render(j); fx(j, 'zap'); updateHud(); }, 20 * j); }
   say(b === 1 ? '<b>The heart is broken.</b>' : b === 2 ? '<b>The echoes are gone.</b>' : ENDS[b].say);
   recover(cur); setDone(b);
   const stars = starOf(S); save.stars = save.stars || {}; save.stars[cur] = Math.max(save.stars[cur] || 0, stars);
@@ -2049,6 +2078,12 @@ function runWin() {
       {go: runCard, bind: b => { b('back', showAfter); b('remind', () => showReminder(showAfter)); }}), bindShare(txt)), 700);
   }
 }
+// a near miss, said plainly: how far down you had it before it got away
+function closeCall() {
+  const m = S.lowest;
+  if (m == null || m > Math.max(2, S.LOSE * .2)) return '';
+  return `<p class="closecall">${m === 0 ? 'You had it <b>clear</b> for a moment.' : `At your best you had it down to <b>${m}</b> ${m === 1 ? 'tile' : 'tiles'}.`} So close.</p>`;
+}
 function runLose() {
   playing = false; SND.lose(); buzz('lose'); jolt(2);
   say('Half the cube is gone.');
@@ -2056,12 +2091,12 @@ function runLose() {
     const n = run.cleared;
     setTimeout(() => show(`<div class="eyebrow">Endless shift</div><h2 class="lost">Shift <em>over</em></h2>
       <div class="stats"><div class="stat"><b>${n}</b><span>Cubes lasted</span></div><div class="stat"><b>${fmt(run.t + S.t)}</b><span>Shift time</span></div><div class="stat"><b>${save.endless || 0}</b><span>High score</span></div></div>
-      <p class="control">You held ${n} ${n === 1 ? 'cube' : 'cubes'} before one got away. ${run.record ? 'That’s a new high score.' : `Your high score is ${save.endless || 0}.`}</p>
+      ${closeCall()}<p class="control">You held ${n} ${n === 1 ? 'cube' : 'cubes'} before one got away. ${run.record ? 'That’s a new high score.' : `Your high score is ${save.endless || 0}.`}</p>
       <div class="btns"><button class="go" id="go">Start a new shift</button><button class="ghost" id="back">After hours</button></div>`,
       {go: () => { run = {type: 'endless', k: 0, cleared: 0, t: 0}; runCard(); }, bind: b => b('back', showAfter)}), 500);
   } else {
     const txt = shareText(false);
-    setTimeout(() => (show(`<div class="eyebrow">Daily cube · ${run.key}</div><h2 class="lost">Cube <em>lost</em></h2>
+    setTimeout(() => (show(`<div class="eyebrow">Daily cube · ${run.key}</div><h2 class="lost">Cube <em>lost</em></h2>${closeCall()}
       <p class="control">It took half the Cube after ${fmt(S.t)}. ${HINTS[hintKey(S.cfg)][0]}</p>${shareHtml(txt)}
       <div class="btns"><button class="go" id="go">Try again</button><button class="ghost" id="back">After hours</button></div>`,
       {go: runCard, bind: b => b('back', showAfter)}), bindShare(txt)), 500);
@@ -2081,7 +2116,7 @@ function pause() {
 }
 
 // ---------- feel: haptics, combos, bursts and jolts ----------
-const HAPT = {zap: 8, hit: 16, break: [14, 40, 26], deny: [5, 35, 5], ward: 10, capture: [10, 45, 10, 45, 28], lose: [50, 40, 80]};
+const HAPT = {zap: 8, hit: 16, break: [14, 40, 26], deny: [5, 35, 5], ward: 10, danger: [24, 70, 24, 70, 24], capture: [10, 45, 10, 45, 28], lose: [50, 40, 80]};
 const NAV = typeof navigator !== 'undefined' ? navigator : {};
 const isIOS = /iP(hone|ad|od)/.test(NAV.userAgent || '') || (/Mac/.test(NAV.userAgent || '') && NAV.maxTouchPoints > 1);
 let hSwitch = null;
@@ -2150,7 +2185,7 @@ function tutTick() {
 function endTutorial() { tut = null; save.tut = true; persist(); $('stage').classList.remove('hint-swipe'); const c = $('controls'); if (c) c.classList.remove('nudge'); }
 function tutWin() {
   playing = false; SND.capture(); buzz('capture'); endTutorial(); flashCube();
-  for (let i = 0; i < S.n; i++) if (S.s[i] && S.s[i] !== 3) { const j = i; setTimeout(() => { S.s[j] = 0; render(j); fx(j, 'zap'); updateHud(); }, 25 * j); }
+  for (let i = 0; i < S.n; i++) if (S.s[i] && S.s[i] !== 3) { const j = i, S0 = S; setTimeout(() => { if (S !== S0) return; S.s[j] = 0; render(j); fx(j, 'zap'); updateHud(); }, 25 * j); }
   say('<b>Purged.</b> That’s the job.');
   setTimeout(() => show(`${EMBLEM}<div class="eyebrow">Lattice Station · night shift</div><h2 class="title-h">Capture the <em>Cube</em></h2>
     <p>You just did the whole job. It only grows on the sides <b>nobody is watching</b>, so you keep turning.</p>${INTRO.map(t => `<p>${t}</p>`).join('')}
@@ -2170,9 +2205,13 @@ function lookGrid(watch) {
 function shareText(win) {
   const d = save.daily || {}, n = win ? starOf(S) : 0;
   const line = win ? `${'★'.repeat(n)}${'☆'.repeat(3 - n)} ${fmt(S.t)} · ${S.stats.taps} taps${d.streak ? ` · ${d.streak}-day streak` : ''}` : `Lost after ${fmt(S.t)}`;
-  return `Capture the Cube · daily ${run.key}\n${S.cfg.title}\n${line}\nWhere I looked:\n${lookGrid(S.watch)}`;
+  return `Capture the Cube · daily ${run.key}\n${S.cfg.title}\n${line}\nWhere I looked:\n${lookGrid(S.watch)}${gameLink() ? '\n' + gameLink() : ''}`;
 }
-const shareHtml = text => `<div class="share"><pre class="sharepre" aria-label="Your result">${text.split('\n').slice(3).join('\n')}</pre>
+// on its own web page the share carries the page's address so friends can play; inside Claude the link is private, so it's left off
+function gameLink() {
+  try { if (inClaude() || !/^https:$/.test(location.protocol)) return ''; return location.origin + location.pathname.replace(/index\.html$/, ''); } catch (e) { return ''; }
+}
+const shareHtml = text => `<div class="share"><pre class="sharepre" aria-label="Your result">${text.split('\n').slice(3, 7).join('\n')}</pre>
   <button class="ghost" id="share">Share result</button><textarea class="shareout" id="shareOut" readonly hidden rows="8"></textarea><p class="sharemsg" id="shareMsg" aria-live="polite"></p></div>`;
 async function shareResult(text) {
   try { if (NAV.share) { await NAV.share({text}); return 'Shared.'; } } catch (e) { if (e && e.name === 'AbortError') return ''; }
@@ -2230,26 +2269,35 @@ function showReminder(back) {
 const starTotal = () => Object.values(save.stars || {}).reduce((a, b) => a + b, 0);
 const SKINS = [
   {id: 'night', name: 'Night Shift', how: 'Yours from the start', got: () => true},
-  {id: 'feed', name: 'Late Feed', how: 'Recover 10 archive fragments', got: () => save.found.length >= 10},
-  {id: 'lamp', name: 'Lamplight', how: 'Finish Chapter 3', got: () => isDone(3)},
-  {id: 'grid', name: 'Sensor Grid', how: 'Finish Chapter 4', got: () => isDone(4)},
-  {id: 'heat', name: 'Afterimage', how: 'Finish Chapter 5', got: () => isDone(5)},
-  {id: 'roster', name: 'Full Roster', how: 'Finish the story', got: () => isDone(6)},
-  {id: 'stars', name: 'Starlit', how: 'Earn 90 story stars', got: () => starTotal() >= 90},
-  {id: 'dawn', name: 'Daybreak', how: 'Clear the daily cube 3 days in a row', got: () => (save.bestStreak || 0) >= 3},
-  {id: 'deep', name: 'Deep Shift', how: 'Last 10 cubes in one endless shift', got: () => (save.endless || 0) >= 10},
+  {id: 'feed', name: 'Late Feed', how: 'Recover 10 archive fragments', got: () => save.found.length >= 10, prog: () => [save.found.length, 10, 'fragments']},
+  {id: 'lamp', name: 'Lamplight', how: 'Finish Chapter 3', got: () => isDone(3), prog: () => chapProg(3)},
+  {id: 'grid', name: 'Sensor Grid', how: 'Finish Chapter 4', got: () => isDone(4), prog: () => chapProg(4)},
+  {id: 'heat', name: 'Afterimage', how: 'Finish Chapter 5', got: () => isDone(5), prog: () => chapProg(5)},
+  {id: 'roster', name: 'Full Roster', how: 'Finish the story', got: () => isDone(6), prog: () => chapProg(6)},
+  {id: 'stars', name: 'Starlit', how: 'Earn 90 story stars', got: () => starTotal() >= 90, prog: () => [starTotal(), 90, 'stars']},
+  {id: 'dawn', name: 'Daybreak', how: 'Clear the daily cube 3 days in a row', got: () => (save.bestStreak || 0) >= 3, prog: () => [Math.max(save.bestStreak || 0, (save.daily && save.daily.streak) || 0), 3, 'days in a row']},
+  {id: 'deep', name: 'Deep Shift', how: 'Last 10 cubes in one endless shift', got: () => (save.endless || 0) >= 10, prog: () => [save.endless || 0, 10, 'cubes in one shift']},
 ];
+// how far along each unearned skin is: the cubes won in its chapter, the fragments found, and so on
+function chapProg(b) { let n = 0, won = 0; CUBES.forEach((c, i) => { if (bookOf(i) === b) { n++; if (save.stars && save.stars[i] != null) won++; } }); return [won, n, `cubes in Chapter ${b}`]; }
+function nextSkin() {
+  let best = null;
+  for (const k of SKINS) { if (!k.prog || k.got()) continue; const [h, n, u] = k.prog(), r = Math.min(1, h / n); if (!best || r > best.r) best = {k, h: Math.min(h, n), n, u, r}; }
+  return best;
+}
+const progBar = (h, n) => `<span class="pbar" aria-hidden="true"><i style="width:${Math.round(Math.min(1, h / n) * 100)}%"></i></span>`;
 function applySkin() { const k = SKINS.find(s => s.id === save.skin) ? save.skin : 'night'; document.documentElement.dataset.skin = k; }
 function skinNote() {
   save.skinsGot = Array.isArray(save.skinsGot) ? save.skinsGot : ['night'];
-  const fresh = SKINS.filter(k => k.got() && !save.skinsGot.includes(k.id)); if (!fresh.length) return '';
+  const fresh = SKINS.filter(k => k.got() && !save.skinsGot.includes(k.id));
+  if (!fresh.length) { const nx = nextSkin(); return nx ? `<p class="nextskin"><span>Next skin, <b>${nx.k.name}</b>: ${nx.h} of ${nx.n} ${nx.u}</span>${progBar(nx.h, nx.n)}</p>` : ''; }
   fresh.forEach(k => save.skinsGot.push(k.id)); persist();
   return `<p class="newskin">New cube skin earned: <b>${fresh.map(k => k.name).join(', ')}</b>. Wear it from Cube skins.</p>`;
 }
 function showSkins(back) {
   const wearing = SKINS.find(s => s.id === save.skin) ? save.skin : 'night', n = SKINS.filter(k => k.got()).length;
   const cards = SKINS.map(k => { const got = k.got(), on = wearing === k.id, can = got || DEV_UNLOCK;
-    return `<button class="skin${on ? ' on' : ''}" id="sk-${k.id}" ${can ? '' : 'disabled'} aria-pressed="${on}"><span class="sw" data-skin="${k.id}" aria-hidden="true">${'<i></i>'.repeat(9)}</span><span class="nm">${k.name}<small>${on ? 'Wearing it' : got ? 'Earned' : k.how}</small></span></button>`; }).join('');
+    return `<button class="skin${on ? ' on' : ''}" id="sk-${k.id}" ${can ? '' : 'disabled'} aria-pressed="${on}"><span class="sw" data-skin="${k.id}" aria-hidden="true">${'<i></i>'.repeat(9)}</span><span class="nm">${k.name}<small>${on ? 'Wearing it' : got ? 'Earned' : k.how}</small>${!got && k.prog ? (([h, n]) => `<small class="pn">${Math.min(h, n)} of ${n}</small>${progBar(h, n)}`)(k.prog()) : ''}</span></button>`; }).join('');
   show(`<div class="eyebrow">Collection · ${n} of ${SKINS.length} earned</div><h2>Cube <em>skins</em></h2><p>Each skin is earned by playing. Tap one to wear it.</p>
     <div class="skins">${cards}</div>${DEV_UNLOCK ? '<p class="howto">Test build: you can wear any skin. The line under each says how it’s earned.</p>' : ''}
     <div class="btns"><button class="go" id="go">Done</button></div>`,
@@ -2271,19 +2319,22 @@ function updateEyes() {
 const m3d = M => `matrix3d(${M[0][0]},${M[1][0]},${M[2][0]},0,${M[0][1]},${M[1][1]},${M[2][1]},0,${M[0][2]},${M[1][2]},${M[2][2]},0,0,0,0,1)`;
 const TURNS = {left: ['0,1,0', -90], right: ['0,1,0', 90], up: ['1,0,0', 90], down: ['1,0,0', -90]};
 function turn(dir) {
-  if (!playing || paused || turning || !$('overlay').hidden) return;
+  if (!playing || paused || !$('overlay').hidden) return;
+  if (turning) { nextTurn = dir; return; }  // a turn asked for mid-turn runs as soon as this one lands
   const [axis, deg] = TURNS[dir];
-  turning = {dir, axis, deg, t0: performance.now(), dur: reduced ? 120 : 340};
+  turning = {dir, axis, deg, t0: performance.now(), dur: reduced ? 120 : 300};
   SND.sfx('turn');
 }
 function stepTurn(now) {
   if (!turning) return;
   const k = Math.min(1, (now - turning.t0) / turning.dur);
-  const e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+  // fast out of the gate and a small settle past the mark, so a turn answers the finger at once
+  const c = reduced ? 0 : .9, e = 1 + (c + 1) * Math.pow(k - 1, 3) + c * Math.pow(k - 1, 2);
   if (k < 1) { cubeEl.style.transform = `rotate3d(${turning.axis},${turning.deg * e}deg) ${m3d(S.M)}`; return; }
   E.turn(turning.dir);
   cubeEl.style.transform = m3d(S.M);
   turning = null;
+  if (nextTurn) { const d = nextTurn; nextTurn = null; turn(d); }
 }
 function tap(i) {
   if (!playing || paused || turning || !$('overlay').hidden) return;
@@ -2291,7 +2342,7 @@ function tap(i) {
   if (FV && !dark && FV.s[j] === 2 && S.s[j] !== 2) { const c = FV.core.get(j); if (c && c.kind !== 'root') { fx(j, 'deny'); say(c.kind === 'runner' ? 'It’s already gone from there. <b>Tap ahead of it.</b>' : 'Too late. <b>It already moved.</b>'); return; } }
   const core = S.s[j] === 2 ? S.coreAt.get(j) : null;
   E.tap(j);
-  if (core && S.s[j] !== 2 && !S.over) { brokeAt = j; fx(j, 'boom'); buzz('break'); SND.sfx('break'); jolt(2); }
+  if (core && S.s[j] !== 2 && !S.over) { brokeAt = j; holdUntil = performance.now() + 90; fx(j, 'boom'); buzz('break'); SND.sfx('break'); jolt(2); }
 }
 // Touch aim assist: a tap that lands on a clean tile next to corruption on the same side counts as a tap on it.
 // Not in hardened modes, where clean tiles are where wards go.
@@ -2311,7 +2362,7 @@ function aim(i) {
 }
 document.querySelectorAll('.ctl').forEach(b => b.addEventListener('click', () => turn(b.dataset.turn)));
 addEventListener('keydown', e => {
-  if (!$('overlay').hidden) return;
+  if (!$('overlay').hidden) { if ((e.key === 'r' || e.key === 'R') && $('panel').querySelector && $('panel').querySelector('h2.lost')) { const g = $('go'); if (g && g.onclick) { e.preventDefault(); g.onclick(); } } return; }
   const m = {ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', a: 'left', d: 'right', w: 'up', s: 'down'}[e.key];
   if (m) { e.preventDefault(); turn(m); }
   if (e.key === 'p' || e.key === 'Escape') pause();
@@ -2360,8 +2411,10 @@ function frame(now) {
   const dt = Math.min(.1, (now - last) / 1000); last = now;
   if (S) {
     stepTurn(now);
-    if (playing && !paused) {
+    if (playing && !paused && now >= holdUntil) {
       E.update(dt);
+      const walling = S.mode === 'seal' || (S.mode === 'heart' && S.phase === 2);
+      if (walling && S.wards === 0 && !S.over) { S.dryT = (S.dryT || 0) + dt; if (S.dryT > 5 && !S.dryTold) { S.dryTold = true; say('Out of wards. <b>Tap a ward</b> you placed to pick it back up.'); } } else S.dryT = 0;
       if (!alerted && S.t >= .9 && !S.over) { alerted = true; showAlert(typeof S.cfg.alert === 'string' ? S.cfg.alert : S.cfg.phaseSight ? 'eyes1' : S.mode === 'heart' ? 'heart1' : S.mode); }
     }
     if (S.visDirty) refreshFaces();
@@ -2407,4 +2460,15 @@ window.__ctc = {E, state: () => S, startCube, cubeCard, turn, tap, showChapters,
 
 </script>
 
+<script>
+// Offline and home-screen support: keep a copy of the game on the device.
+(function () {
+  try {
+    if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return;
+    if (window.self !== window.top) return;
+    if (location.protocol !== 'https:' && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') return;
+    window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
+  } catch (e) {}
+})();
+</script>
 </body></html>
