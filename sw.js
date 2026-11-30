@@ -1,7 +1,7 @@
 // Capture the Cube service worker.
 // Keeps the game on the device so it opens and plays with no signal.
 // VERSION changes whenever the game or its icons change, so phones pick up a new build the next time they're online.
-const VERSION = 'ctc-9b494799be72';
+const VERSION = 'ctc-4d201c50848f';
 const FONTS = 'ctc-fonts';
 const CORE = ["./", "index.html", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-512.png", "icons/apple-touch-icon.png"];
 

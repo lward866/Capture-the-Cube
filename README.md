@@ -1,6 +1,6 @@
 # Capture the Cube
 
-A puzzle game about blind spots, built for phones and browsers. This is full game v0: six chapters, a true ending, and After hours modes to keep playing once the story is done.
+A puzzle game about blind spots, built for phones and browsers. It has two parts: Part 1's six chapters and true ending, Part 2's three chapters where the Cube itself changes shape, and After hours modes to keep playing once the story is done.
 
 You're the night Watcher at Lattice Station, guarding the Cube: a block of memory that holds everything the station has recorded. Something has got inside it, and it only spreads on the sides nobody is looking at. You can see three sides at a time. Every turn shows you one side and hides another.
 
@@ -49,6 +49,14 @@ Each later chapter changes how you see the Cube, not just how the rot behaves.
 - **Chapter 6: All Eyes.** 5 cubes that mix everything: a late feed by lamplight, counts in the dark (tap a tile once to bring the lamp there, and again to purge it), a view that keeps switching, and the shared heart, whose three phases each take away a different way of seeing. It ends the story.
 
 All 58 cubes recover an archive fragment, and each chapter has its own ending.
+
+## Part 2: Mutation and Fracture
+
+The Chapter 6 ending opens Part 2, and the title screen has a Part 2 button too. Now the corruption changes the Cube itself. 15 cubes in three chapters of five:
+
+- **Chapter 7: Outgrowth.** Buds charge on tiles you aren't watching, and when one fills, a new block grows out of the Cube, so a 3×3 becomes a 3×3 with one more block stuck to it. Tap a bud you can see to cut it. A grown block can hide tiles in the nook behind it, so you have to turn to get at them. Tap a clean tile on a grown block whose tiles are all clean to cut the block back off.
+- **Chapter 8: Overgrown.** The old tricks come back on a shape that won't hold still: roots, a hard shell to wall in, the runner and the source.
+- **Chapter 9: Fracture.** The Cube splits into two shapes. You work on one while the other sits small in the corner, and the one you aren't watching keeps spreading. Tap the small one to switch.
 
 ## After hours
 
@@ -100,6 +108,6 @@ How it works: `manifest.webmanifest` gives the name, colors and icons, `sw.js` i
 
 ## Files
 
-- `index.html`: the full game, all six chapters and After hours.
+- `index.html`: the full game, Parts 1 and 2 and After hours.
 - `manifest.webmanifest`, `sw.js`, `icons/`: home-screen install and offline play.
 - `prototype/index.html`: the original three-cube prototype, kept for reference.
